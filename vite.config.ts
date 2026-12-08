@@ -1,10 +1,10 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig(({ command, mode }) => ({
+export default defineConfig(() => ({
   plugins: [react()],
-  // Fail closed outside the local dev server and Vercel Preview builds.
+  // The restaurant's current ordering experience is client-side only.
   define: {
-    __DEMO_MENU__: JSON.stringify(command === "serve" || loadEnv(mode, ".", "VERCEL_ENV").VERCEL_ENV === "preview"),
+    __DEMO_MENU__: JSON.stringify(true),
   },
 }));
