@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
-import { X } from "lucide-react";
+import { Eye, EyeOff, X } from "lucide-react";
 
 type AuthMode = "login" | "signup";
 
@@ -17,6 +17,10 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const keyboardInputRef = useRef(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -24,6 +28,9 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
     const returnTarget = returnFocusRef.current;
     const scrollY = window.scrollY;
     const { position, top, width } = document.body.style;
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const previousTheme = themeColor?.content;
+    if (themeColor) themeColor.content = "#f5efe6";
     // Fixed-body locking also prevents background rubber-banding on mobile Safari.
     document.body.style.position = "fixed";
     document.body.style.top = `-${scrollY}px`;
@@ -55,13 +62,20 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
     viewport?.addEventListener("resize", fitVisibleViewport);
     viewport?.addEventListener("scroll", fitVisibleViewport);
     sheet?.addEventListener("keydown", trapFocus);
+    const pointer = () => { keyboardInputRef.current = false; setKeyboardFocus(false); };
+    const keyboard = (event: KeyboardEvent) => { if (event.key === "Tab") keyboardInputRef.current = true; };
+    document.addEventListener("pointerdown", pointer, true);
+    document.addEventListener("keydown", keyboard, true);
     return () => {
+      document.removeEventListener("pointerdown", pointer, true);
+      document.removeEventListener("keydown", keyboard, true);
       viewport?.removeEventListener("resize", fitVisibleViewport);
       viewport?.removeEventListener("scroll", fitVisibleViewport);
       sheet?.removeEventListener("keydown", trapFocus);
       document.body.style.position = position;
       document.body.style.top = top;
       document.body.style.width = width;
+      if (themeColor && previousTheme) themeColor.content = previousTheme;
       window.scrollTo(0, scrollY);
       returnTarget?.focus({ preventScroll: true });
     };
@@ -143,34 +157,29 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
             ))}
           </div>
           <div id="auth-panel" role="tabpanel" aria-labelledby={`auth-tab-${mode}`}>
-            <form className="auth-form" onSubmit={onDemoContinue ? event => event.preventDefault() : undefined}>
+            <form className="auth-form" data-keyboard-focus={keyboardFocus || undefined} onSubmit={onDemoContinue ? event => event.preventDefault() : undefined} onFocus={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(keyboardInputRef.current); }} onBlur={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(false); }}>
               <label>
                 <span>E-post</span>
                 <input type="email" autoComplete="email" />
               </label>
               <label>
                 <span>Lösenord</span>
-                <input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} />
+                <span className="auth-password-field"><input type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} /><button type="button" className="auth-password-toggle" aria-label={showPassword ? "Dölj lösenord" : "Visa lösenord"} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
               </label>
               {mode === "signup" ? (
                 <label>
                   <span>Bekräfta lösenord</span>
-                  <input type="password" autoComplete="new-password" />
+                  <span className="auth-password-field"><input type={showConfirmation ? "text" : "password"} autoComplete="new-password" /><button type="button" className="auth-password-toggle" aria-label={showConfirmation ? "Dölj bekräftelse" : "Visa bekräftelse"} aria-pressed={showConfirmation} onClick={() => setShowConfirmation(value => !value)}>{showConfirmation ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
                 </label>
               ) : null}
+              {mode === "login" ? <button className="auth-forgot" type="button" disabled title="Återställning av lösenord är inte tillgänglig ännu">Glömt lösenord?</button> : null}
               <button className="auth-primary" type="button">{mode === "login" ? "Logga in" : "Skapa konto"}</button>
             </form>
             <div className="auth-separator"><span>eller</span></div>
             {/* No Google authentication handler exists in this UI prototype yet. */}
             <button className="auth-google" type="button" disabled title="Google-inloggning är inte tillgänglig ännu">
-              Fortsätt med Google
+              <img src="/assets/google-mark.svg" alt="" width="20" height="20" />Fortsätt med Google
             </button>
-            <p className="auth-mode-switch">
-              {mode === "login" ? "Har du inget konto?" : "Har du redan ett konto?"}
-              <button type="button" onClick={() => onModeChange(mode === "login" ? "signup" : "login")}>
-                {mode === "login" ? "Skapa konto" : "Logga in"}
-              </button>
-            </p>
           </div>
         </div>
       </aside>
