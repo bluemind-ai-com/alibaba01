@@ -1,3 +1,4 @@
+.app-shell:has(> .app-main > .about-page) { background: #f5efe6; }
 .app-main:has(> .about-page) {
   max-width: none;
   padding: 0;
@@ -27,8 +28,8 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 78%;
-  max-width: 380px;
+  width: 82%;
+  max-width: 410px;
   height: var(--about-card-height, auto);
   border: 1px solid #dfd2c3;
   border-radius: 8px;
@@ -37,7 +38,7 @@
   backface-visibility: hidden;
 }
 
-.about-card-body { padding: 24px 20px; }
+.about-card-body { padding: 26px 22px; }
 .about-card-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
 .about-icon {
   display: inline-flex;
@@ -71,7 +72,12 @@
 .about-controls { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 12px 0 0; }
 .about-controls button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #dfd2c3; border-radius: 8px; background: #fff; color: #4a2818; }
 .about-controls button:hover:not(:disabled) { background: #eae0d4; }
+.about-controls button:active:not(:disabled) { background: #dfd2c3; color: #321b10; }
 .about-controls button:disabled { cursor: default; }
+.about-pagination { display: grid; justify-items: center; gap: 5px; }
+.about-dots { position: relative; display: flex; gap: 10px; align-items: center; height: 10px; }
+.about-dot, .about-dot-active { width: 8px; height: 8px; border-radius: 999px; background: #dfd2c3; }
+.about-dot-active { position: absolute; left: 0; top: 1px; background: #4a2818; transition: transform 400ms ease-in-out; }
 .about-controls output { min-width: 64px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
 .about-controls output span { color: #76675b; }
 .about-page :focus-visible { outline: 2px solid #4a2818; outline-offset: 3px; }
@@ -82,3 +88,5 @@
   .about-card-body { padding: 28px; }
   .about-card h2 { font-size: 32px; }
 }
+
+@media (prefers-reduced-motion: reduce) { .about-dot-active { transition: none; } }

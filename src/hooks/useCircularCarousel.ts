@@ -9,6 +9,7 @@ export function useCircularCarousel(count: number) {
   const paint = useRef(() => {});
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const [active, setActive] = useState(0);
+  const [indicator, setIndicator] = useState(0);
   const [moving, setMoving] = useState(false);
 
   useLayoutEffect(() => {
@@ -30,10 +31,10 @@ export function useCircularCarousel(count: number) {
         const depth = Math.cos(angle);
         position.set(Math.sin(angle) * radius, 0, (depth - 1) * 240);
         rotation.setFromAxisAngle(up, -Math.sin(angle) * 0.34);
-        scale.setScalar(0.92 + depth * 0.08);
+        scale.setScalar(0.84 + depth * 0.16);
         matrix.compose(position, rotation, scale);
         card.style.transform = `translate(-50%, -50%) matrix3d(${matrix.elements.join(",")})`;
-        card.style.opacity = String(Math.max(0, Math.min(1, (depth + 0.65) / 0.9)));
+        card.style.opacity = String(depth > 0 ? 0.82 + depth * 0.18 : Math.max(0, 0.82 + depth * 1.1));
         card.style.zIndex = String(Math.round((depth + 1) * 100));
         card.style.pointerEvents = depth > 0 ? "auto" : "none";
       });
@@ -71,8 +72,9 @@ export function useCircularCarousel(count: number) {
     const started = performance.now();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const next = ((target % count) + count) % count;
+    setIndicator(next);
     const tick = (now: number) => {
-      const progress = reducedMotion.matches ? 1 : Math.min(1, (now - started) / 600);
+      const progress = reducedMotion.matches ? 1 : Math.min(1, (now - started) / 400);
       const eased = progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
       phase.current = start + (target - start) * eased;
       paint.current();
@@ -106,7 +108,7 @@ export function useCircularCarousel(count: number) {
   };
 
   return {
-    stageRef, active, moving, rotate,
+    stageRef, active, indicator, moving, rotate,
     gestureHandlers: { onPointerDown, onPointerUp, onPointerCancel: () => { pointer.current = null; } },
   };
 }

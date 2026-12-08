@@ -92,9 +92,15 @@ export function AboutPage() {
         <button type="button" aria-label="Föregående kort" title="Föregående kort" disabled={carousel.moving} onClick={() => carousel.rotate(-1)}>
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <output aria-live="polite" aria-atomic="true" aria-label="Aktuellt kort">
-          {String(carousel.active + 1).padStart(2, "0")} <span>/ {String(cards.length).padStart(2, "0")}</span>
-        </output>
+        <div className="about-pagination">
+          <div className="about-dots" aria-hidden="true">
+            {cards.map(card => <span className="about-dot" key={card.title} />)}
+            <span className="about-dot-active" style={{ transform: `translateX(${carousel.indicator * 18}px) scaleX(1.65)` }} />
+          </div>
+          <output aria-live="polite" aria-atomic="true" aria-label="Aktuellt kort">
+            {String(carousel.active + 1).padStart(2, "0")} <span>/ {String(cards.length).padStart(2, "0")}</span>
+          </output>
+        </div>
         <button type="button" aria-label="Nästa kort" title="Nästa kort" disabled={carousel.moving} onClick={() => carousel.rotate(1)}>
           <ArrowRight size={20} aria-hidden="true" />
         </button>
