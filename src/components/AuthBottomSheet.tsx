@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
-import { Eye, EyeOff, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type RefObject } from "react";
+import { Check, Eye, EyeOff, LoaderCircle, X } from "lucide-react";
 
 type AuthMode = "login" | "signup";
+type AuthResult = { ok: true } | { ok: false; reason: "invalid_credentials" | "unavailable" | "error" };
 
 type AuthBottomSheetProps = {
   isOpen: boolean;
@@ -10,9 +11,11 @@ type AuthBottomSheetProps = {
   onClose: () => void;
   returnFocusRef: RefObject<HTMLButtonElement | null>;
   onDemoContinue?: () => void;
+  onAuthenticate?: (mode: AuthMode, fields: FormData) => Promise<AuthResult>;
+  onAuthenticated?: (mode: AuthMode) => void;
 };
 
-export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFocusRef, onDemoContinue }: AuthBottomSheetProps) {
+export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFocusRef, onAuthenticate, onAuthenticated }: AuthBottomSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
   const [dragY, setDragY] = useState(0);
@@ -21,6 +24,44 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
   const [showConfirmation, setShowConfirmation] = useState(false);
   const keyboardInputRef = useRef(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
+  const [authStatus, setAuthStatus] = useState<"idle" | "loading" | "success">("idle");
+  const [authError, setAuthError] = useState("");
+  const requestId = useRef(0);
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    requestId.current += 1;
+    inFlight.current = false;
+    setAuthStatus("idle");
+    setAuthError("");
+  }, [isOpen, mode]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inFlight.current) return;
+    inFlight.current = true;
+    const id = ++requestId.current;
+    const fields = new FormData(event.currentTarget);
+    setAuthError("");
+    setAuthStatus("loading");
+    try {
+      const result = onAuthenticate ? await onAuthenticate(mode, fields) : await new Promise<AuthResult>(resolve => setTimeout(() => resolve({ ok: false, reason: "unavailable" }), 320));
+      if (id !== requestId.current) return;
+      if (result.ok) {
+        setAuthStatus("success");
+        setTimeout(() => { if (id === requestId.current) onAuthenticated?.(mode); }, 350);
+      } else {
+        inFlight.current = false;
+        setAuthStatus("idle");
+        setAuthError(result.reason === "unavailable" ? "Tjänsten är inte tillgänglig just nu. Försök igen senare." : mode === "login" && result.reason === "invalid_credentials" ? "Fel e-postadress eller lösenord." : mode === "signup" ? "Det gick inte att skapa kontot. Försök igen." : "Det gick inte att logga in. Försök igen.");
+      }
+    } catch {
+      if (id !== requestId.current) return;
+      inFlight.current = false;
+      setAuthStatus("idle");
+      setAuthError(mode === "signup" ? "Det gick inte att skapa kontot. Försök igen." : "Det gick inte att logga in. Försök igen.");
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -157,23 +198,24 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
             ))}
           </div>
           <div id="auth-panel" role="tabpanel" aria-labelledby={`auth-tab-${mode}`}>
-            <form className="auth-form" data-keyboard-focus={keyboardFocus || undefined} onSubmit={onDemoContinue ? event => event.preventDefault() : undefined} onFocus={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(keyboardInputRef.current); }} onBlur={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(false); }}>
+            <form className="auth-form" data-keyboard-focus={keyboardFocus || undefined} onSubmit={submit} onFocus={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(keyboardInputRef.current); }} onBlur={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(false); }}>
               <label>
                 <span>E-post</span>
-                <input type="email" autoComplete="email" />
+                <input name="email" type="email" autoComplete="email" />
               </label>
               <label>
                 <span>Lösenord</span>
-                <span className="auth-password-field"><input type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} /><button type="button" className="auth-password-toggle" aria-label={showPassword ? "Dölj lösenord" : "Visa lösenord"} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
+                <span className="auth-password-field"><input name="password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} /><button type="button" className="auth-password-toggle" aria-label={showPassword ? "Dölj lösenord" : "Visa lösenord"} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
               </label>
               {mode === "signup" ? (
                 <label>
                   <span>Bekräfta lösenord</span>
-                  <span className="auth-password-field"><input type={showConfirmation ? "text" : "password"} autoComplete="new-password" /><button type="button" className="auth-password-toggle" aria-label={showConfirmation ? "Dölj bekräftelse" : "Visa bekräftelse"} aria-pressed={showConfirmation} onClick={() => setShowConfirmation(value => !value)}>{showConfirmation ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
+                  <span className="auth-password-field"><input name="passwordConfirmation" type={showConfirmation ? "text" : "password"} autoComplete="new-password" /><button type="button" className="auth-password-toggle" aria-label={showConfirmation ? "Dölj bekräftelse" : "Visa bekräftelse"} aria-pressed={showConfirmation} onClick={() => setShowConfirmation(value => !value)}>{showConfirmation ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
                 </label>
               ) : null}
               {mode === "login" ? <button className="auth-forgot" type="button" disabled title="Återställning av lösenord är inte tillgänglig ännu">Glömt lösenord?</button> : null}
-              <button className="auth-primary" type="button">{mode === "login" ? "Logga in" : "Skapa konto"}</button>
+              <button className="auth-primary auth-submit" type="submit" disabled={authStatus !== "idle"} aria-busy={authStatus === "loading" || undefined}><span className="auth-submit-label" data-hidden={authStatus !== "idle" || undefined}>{mode === "login" ? "Logga in" : "Skapa konto"}</span>{authStatus === "loading" ? <LoaderCircle className="auth-submit-spinner" size={20} aria-hidden="true" /> : authStatus === "success" ? <Check className="auth-submit-check" size={21} aria-hidden="true" /> : null}</button>
+              {authError ? <p className="auth-submit-error" role="alert">{authError}</p> : null}
             </form>
             <div className="auth-separator"><span>eller</span></div>
             {/* No Google authentication handler exists in this UI prototype yet. */}
