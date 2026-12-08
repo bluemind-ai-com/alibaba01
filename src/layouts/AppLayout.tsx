@@ -151,11 +151,13 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           )}
         </button>
 
-        {!isHomePage ? (
+        {isHomePage ? (
+          <a className="home-header-brand" href="/" aria-label="Alibaba Restaurang startsida">Alibaba Restaurang</a>
+        ) : (
           <a className="brand-mark alibaba-logo" href="/" aria-label="Alibaba startsida">
             Alibaba
           </a>
-        ) : null}
+        )}
 
         <button
           className="header-action cart-button"
@@ -307,7 +309,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       </main>
       {!orderingPage ? <footer id="contact" className={pageClass(`app-footer ${isContactPage ? "app-footer-contact-page" : ""}`, "home-info")} inert={isAuthOpen}>
         <div className={pageClass("footer-content", "home-info-grid")}>
-          {!isContactPage ? <section className={pageClass("footer-brand", "home-info-about")} aria-label="Om Alibaba">
+          {!isContactPage && !isHomePage ? <section className={pageClass("footer-brand", "home-info-about")} aria-label="Om Alibaba">
             {!isHomePage ? (
               <a className="footer-logo alibaba-logo" href="/">
                 Alibaba
@@ -350,7 +352,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
             {facebookLink}
           </section>}
 
-          {!isContactPage ? <section className={pageClass("footer-map", "home-map")} aria-label="Karta till Alibaba">
+          {!isContactPage && !isHomePage ? <section className={pageClass("footer-map", "home-map")} aria-label="Karta till Alibaba">
             <iframe
               className={pageClass("footer-map-preview")}
               title="Alibaba restaurang på Google Maps"
@@ -384,6 +386,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           </p>
           <p>Alla rättigheter förbehållna</p>
         </div>
+        <p className="footer-credit">Designad och utvecklad av <a href="https://bluemindwebservice.com" target="_blank" rel="noopener noreferrer">BlueMind Web Service</a></p>
       </footer> : null}
     </div>
     {bagAnimation.layer}

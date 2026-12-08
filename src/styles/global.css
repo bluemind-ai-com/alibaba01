@@ -167,6 +167,21 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
   src: url("/assets/cormorant-garamond-semibold.ttf") format("truetype");
 }
 
+.home-header-brand {
+  position: absolute;
+  left: 50%;
+  max-width: calc(100% - 130px);
+  transform: translateX(-50%);
+  color: #f5efe6;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .home-restaurant-name {
   display: block;
   /* Account for the transparent padding inside the unchanged logo image. */
@@ -226,10 +241,31 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
   color: #29180f;
 }
 
+.home-hours,
+.home-location {
+  width: min(100%, 760px);
+  margin: 56px auto 0;
+}
+
+.home-hours h2,
+.home-location h2 {
+  margin: 0 0 16px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.home-hours p { margin: 3px 0; line-height: 1.5; }
+.home-location iframe { display: block; width: 100%; aspect-ratio: 16 / 8; min-height: 240px; border: 0; border-radius: 6px; background: #e7ddd0; }
+.home-location address { margin: 16px 0 10px; font-style: normal; line-height: 1.6; }
+.home-location a { color: #4a2818; text-underline-offset: 4px; }
+
 .home-info {
-  width: min(1040px, 100%);
-  margin: 44px auto 0;
-  padding: 0 20px 24px;
+  width: 100%;
+  margin: 56px auto 0;
+  padding: 32px max(20px, calc((100% - 760px) / 2)) 24px;
+  background: #29180f;
+  color: #f5efe6;
   font-size: 14px;
   line-height: 1.7;
 }
@@ -256,8 +292,12 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
 .home-info a {
   color: inherit;
   overflow-wrap: anywhere;
-  text-underline-offset: 3px;
+  text-decoration: none;
+  transition: color 160ms ease;
 }
+.home-info a:hover { color: #d7bca3; }
+.home-info a:focus-visible { outline: 2px solid #f5efe6; outline-offset: 3px; }
+.home-contact a[aria-label] { width: 44px; height: 44px; justify-content: center; }
 
 .home-links a {
   display: block;
@@ -310,6 +350,14 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
   font-size: 12px;
 }
 
+.footer-credit { margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
+.home-info .footer-credit { margin-top: 12px; }
+.home-info .footer-credit a,
+.app-footer .footer-credit a { display: inline; margin: 0; color: inherit; text-decoration: none; }
+.home-info .footer-credit a:hover,
+.app-footer .footer-credit a:hover { color: #b9855c; }
+.footer-credit a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
 @media (min-width: 700px) {
   .home-restaurant-name {
     margin-top: -36px;
@@ -323,6 +371,12 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
   .home-info-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+}
+
+@media (max-width: 699px) {
+  .home-header-brand { font-size: 20px; }
+  .home-hours, .home-location { margin-top: 44px; }
+  .home-location iframe { aspect-ratio: 4 / 3; min-height: 220px; }
 }
 
 /* Plain customer pages; the approved homepage rules above remain isolated. */
