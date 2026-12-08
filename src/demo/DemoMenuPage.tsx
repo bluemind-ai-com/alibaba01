@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { replacePageUrl, useLocation } from "../navigation";
 import { Search, X } from "lucide-react";
@@ -59,6 +59,8 @@ export function DemoMenuPage() {
   const [, refreshQuery] = useState(0);
   const [addedMessage, setAddedMessage] = useState("");
   const [productKey, setProductKey] = useState<string | null>(null);
+  const closeProduct = useCallback(() => setProductKey(null), []);
+  const productAdded = useCallback((name: string) => { setAddedMessage(`${name} har lagts till i demovarukorgen.`); setProductKey(null); }, []);
   const [activeCategory, setActiveCategory] = useState(demoCategories[0]?.slug ?? "");
   const tabsRef = useRef<HTMLElement>(null);
   const animationRef = useRef(0);
@@ -159,6 +161,6 @@ export function DemoMenuPage() {
     <nav ref={tabsRef} className="demo-category-tabs" aria-label="Menykategorier">{visibleCategories.map(category => <a key={category.slug} href={`#${category.slug}`} aria-current={category.slug === activeCategory ? "location" : undefined} onClick={event => { event.preventDefault(); goToCategory(category.slug); }}>{category.name}</a>)}<span className="demo-category-indicator" aria-hidden="true" style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }} /></nav>
     {visibleCategories.map(category => <section key={category.slug} id={category.slug} data-menu-section={category.slug} className="demo-menu-section" aria-labelledby={`${category.slug}-title`}><h2 id={`${category.slug}-title`}>{category.name}</h2><ul className="demo-product-grid" aria-label={category.name}>{category.products.map(product => <DemoProductCard key={product.key} product={product} onOpen={setProductKey} />)}</ul></section>)}
     {!visibleCategories.length ? <p>Inga produkter hittades</p> : null}
-    {productKey ? <ProductSheet productKey={productKey} onClose={() => setProductKey(null)} onAdded={name => { setAddedMessage(`${name} har lagts till i demovarukorgen.`); setProductKey(null); }} /> : null}
+    {productKey ? <ProductSheet productKey={productKey} onClose={closeProduct} onAdded={productAdded} /> : null}
   </section>;
 }

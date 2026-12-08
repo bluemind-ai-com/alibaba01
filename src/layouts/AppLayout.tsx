@@ -286,6 +286,9 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       <main className={pageClass("app-main")} inert={isAuthOpen}>
         <PageBoundary key={currentPath}>{children}</PageBoundary>
       </main>
+      {isMenuPage && demoCart && demoCart.count > 0 && !isMenuOpen && !isCartOpen && !isAuthOpen ? <button className="menu-floating-order" type="button" aria-controls="cart-drawer" onClick={() => setIsCartOpen(true)}>
+        <span className="menu-floating-count">{demoCart.count}</span><span>Visa beställning</span><strong>{demoCart.totalLabel}</strong>
+      </button> : null}
       {shouldShowFooter(currentPath, orderingPage) && <Footer inert={isAuthOpen} />}
     </div>
     {bagAnimation.layer}
