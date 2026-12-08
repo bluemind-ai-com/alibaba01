@@ -176,7 +176,8 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
           </button>
         </div>
         <div className="auth-sheet-body">
-          <div className="auth-tabs" role="tablist" aria-label="Inloggning och registrering">
+          <div className="auth-tabs" role="tablist" aria-label="Inloggning och registrering" data-mode={mode}>
+            <span className="auth-tabs-indicator" aria-hidden="true" />
             {(["login", "signup"] as const).map(tab => (
               <button
                 key={tab}
@@ -207,13 +208,19 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
                 <span>Lösenord</span>
                 <span className="auth-password-field"><input name="password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} /><button type="button" className="auth-password-toggle" aria-label={showPassword ? "Dölj lösenord" : "Visa lösenord"} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
               </label>
-              {mode === "signup" ? (
-                <label>
-                  <span>Bekräfta lösenord</span>
-                  <span className="auth-password-field"><input name="passwordConfirmation" type={showConfirmation ? "text" : "password"} autoComplete="new-password" /><button type="button" className="auth-password-toggle" aria-label={showConfirmation ? "Dölj bekräftelse" : "Visa bekräftelse"} aria-pressed={showConfirmation} onClick={() => setShowConfirmation(value => !value)}>{showConfirmation ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
-                </label>
-              ) : null}
-              {mode === "login" ? <button className="auth-forgot" type="button" disabled title="Återställning av lösenord är inte tillgänglig ännu">Glömt lösenord?</button> : null}
+              <div className="auth-mode-fields" data-mode={mode}>
+                <div className="auth-mode-expand auth-confirm-expand" aria-hidden={mode !== "signup"} inert={mode !== "signup"}>
+                  <div className="auth-mode-content">
+                    <label>
+                      <span>Bekräfta lösenord</span>
+                      <span className="auth-password-field"><input name="passwordConfirmation" disabled={mode !== "signup"} type={showConfirmation ? "text" : "password"} autoComplete="new-password" /><button type="button" className="auth-password-toggle" aria-label={showConfirmation ? "Dölj bekräftelse" : "Visa bekräftelse"} aria-pressed={showConfirmation} onClick={() => setShowConfirmation(value => !value)}>{showConfirmation ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>
+                    </label>
+                  </div>
+                </div>
+                <div className="auth-mode-expand auth-forgot-expand" aria-hidden={mode !== "login"} inert={mode !== "login"}>
+                  <div className="auth-mode-content"><button className="auth-forgot" type="button" disabled title="Återställning av lösenord är inte tillgänglig ännu">Glömt lösenord?</button></div>
+                </div>
+              </div>
               <button className="auth-primary auth-submit" type="submit" disabled={authStatus !== "idle"} aria-busy={authStatus === "loading" || undefined}><span className="auth-submit-label" data-hidden={authStatus !== "idle" || undefined}>{mode === "login" ? "Logga in" : "Skapa konto"}</span>{authStatus === "loading" ? <LoaderCircle className="auth-submit-spinner" size={20} aria-hidden="true" /> : authStatus === "success" ? <Check className="auth-submit-check" size={21} aria-hidden="true" /> : null}</button>
               {authError ? <p className="auth-submit-error" role="alert">{authError}</p> : null}
             </form>

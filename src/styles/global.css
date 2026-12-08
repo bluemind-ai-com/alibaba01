@@ -969,6 +969,7 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
 }
 
 .auth-tabs {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
@@ -978,7 +979,20 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   background: var(--drawer-icon-background);
 }
 
+.auth-tabs-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 12px) / 2);
+  border-radius: 6px;
+  background: #fff;
+  transition: transform 300ms ease-in-out;
+}
+.auth-tabs[data-mode="signup"] .auth-tabs-indicator { transform: translateX(calc(100% + 4px)); }
+
 .auth-sheet .auth-tabs button {
+  position: relative;
   min-height: 40px;
   border: 0;
   border-radius: 6px;
@@ -989,8 +1003,14 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   transition: background-color 180ms ease;
 }
 
-.auth-sheet .auth-tabs button[aria-selected="true"] {
-  background: #fff;
+.auth-mode-expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 330ms ease-in-out; }
+.auth-mode-fields[data-mode="signup"] .auth-confirm-expand,
+.auth-mode-fields[data-mode="login"] .auth-forgot-expand { grid-template-rows: 1fr; }
+.auth-mode-content { min-height: 0; overflow: hidden; }
+.auth-forgot-expand .auth-mode-content { display: flex; justify-content: flex-end; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-tabs-indicator, .auth-mode-expand { transition: none; }
 }
 
 .auth-form label {
