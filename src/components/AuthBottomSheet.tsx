@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type RefObject } from "react";
-import { Check, Eye, EyeOff, LoaderCircle, X } from "lucide-react";
+import { ArrowLeft, Check, Eye, EyeOff, LoaderCircle, X } from "lucide-react";
+import { PasswordRecovery } from "./PasswordRecovery";
 
 type AuthMode = "login" | "signup";
 type AuthResult = { ok: true } | { ok: false; reason: "invalid_credentials" | "unavailable" | "error" };
@@ -28,6 +29,9 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
   const [authError, setAuthError] = useState("");
   const requestId = useRef(0);
   const inFlight = useRef(false);
+  const [recovery, setRecovery] = useState(false);
+  const [recoveryStage, setRecoveryStage] = useState<"email" | "code" | "password" | "success">("email");
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
     requestId.current += 1;
@@ -35,6 +39,21 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
     setAuthStatus("idle");
     setAuthError("");
   }, [isOpen, mode]);
+
+  useEffect(() => { if (!isOpen) { setRecovery(false); setRecoveryStage("email"); } }, [isOpen]);
+
+  function returnToLogin(clearPasswords = false) {
+    setRecovery(false);
+    onModeChange("login");
+    if (clearPasswords) sheetRef.current?.querySelectorAll<HTMLInputElement>('input[type="password"], input[name="password"], input[name="passwordConfirmation"]').forEach(input => { input.value = ""; });
+  }
+
+  function goBack() {
+    if (recoveryStage === "email") returnToLogin();
+    else if (recoveryStage === "code") setRecoveryStage("email");
+    else if (recoveryStage === "password") setRecoveryStage("code");
+    else returnToLogin(true);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,7 +99,7 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
 
     function trapFocus(event: KeyboardEvent) {
       if (event.key !== "Tab" || !sheet) return;
-      const controls = sheet.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), a[href]');
+      const controls = Array.from(sheet.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), a[href]')).filter(control => !control.closest('[inert]') && control.getClientRects().length > 0);
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -170,12 +189,15 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
           onLostPointerCapture={event => endDrag(event, true)}
         ><span /></div>
         <div className="auth-sheet-heading">
-          <h2 id="auth-sheet-title">{mode === "login" ? "Logga in" : "Skapa konto"}</h2>
+          {recovery && <button className="auth-sheet-back" type="button" aria-label="Tillbaka" onClick={goBack}><ArrowLeft size={23} /></button>}
+          <h2 id="auth-sheet-title">{recovery ? "Återställ lösenord" : mode === "login" ? "Logga in" : "Skapa konto"}</h2>
           <button className="auth-sheet-close" type="button" aria-label="Stäng inloggning" onClick={onClose}>
             <X aria-hidden="true" size={24} strokeWidth={2.6} />
           </button>
         </div>
         <div className="auth-sheet-body">
+          <div className="auth-flow" data-recovery={recovery} onFocus={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(keyboardInputRef.current); }} onBlur={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(false); }}>
+          <div className="auth-flow-login" inert={recovery} aria-hidden={recovery}>
           <div className="auth-tabs" role="tablist" aria-label="Inloggning och registrering" data-mode={mode}>
             <span className="auth-tabs-indicator" aria-hidden="true" />
             {(["login", "signup"] as const).map(tab => (
@@ -202,7 +224,7 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
             <form className="auth-form" data-keyboard-focus={keyboardFocus || undefined} onSubmit={submit} onFocus={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(keyboardInputRef.current); }} onBlur={event => { if (event.target instanceof HTMLInputElement) setKeyboardFocus(false); }}>
               <label>
                 <span>E-post</span>
-                <input name="email" type="email" autoComplete="email" />
+                <input name="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} />
               </label>
               <label>
                 <span>Lösenord</span>
@@ -218,7 +240,7 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
                   </div>
                 </div>
                 <div className="auth-mode-expand auth-forgot-expand" aria-hidden={mode !== "login"} inert={mode !== "login"}>
-                  <div className="auth-mode-content"><button className="auth-forgot" type="button" disabled title="Återställning av lösenord är inte tillgänglig ännu">Glömt lösenord?</button></div>
+                  <div className="auth-mode-content"><button className="auth-forgot" type="button" onClick={() => { setRecoveryStage("email"); setRecovery(true); }}>Glömt lösenord?</button></div>
                 </div>
               </div>
               <button className="auth-primary auth-submit" type="submit" disabled={authStatus !== "idle"} aria-busy={authStatus === "loading" || undefined}><span className="auth-submit-label" data-hidden={authStatus !== "idle" || undefined}>{mode === "login" ? "Logga in" : "Skapa konto"}</span>{authStatus === "loading" ? <LoaderCircle className="auth-submit-spinner" size={20} aria-hidden="true" /> : authStatus === "success" ? <Check className="auth-submit-check" size={21} aria-hidden="true" /> : null}</button>
@@ -233,6 +255,11 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
               <span>Fortsätt med</span><img src="/assets/bankid-logo.svg" alt="" />
             </button>
             <p className="auth-bankid-soon" id="auth-bankid-soon">Coming soon</p>
+          </div>
+          </div>
+          <div className="auth-flow-recovery" inert={!recovery} aria-hidden={!recovery}>
+            <PasswordRecovery active={isOpen && recovery} stage={recoveryStage} setStage={setRecoveryStage} email={email} setEmail={setEmail} onComplete={() => returnToLogin(true)} keyboardFocus={keyboardFocus} />
+          </div>
           </div>
         </div>
       </aside>

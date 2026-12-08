@@ -968,6 +968,30 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   scroll-padding-block: 16px;
 }
 
+.auth-sheet .auth-sheet-back { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; background: transparent; color: var(--drawer-accent); }
+.auth-sheet-heading h2 { flex: 1; }
+.auth-flow, .recovery-pages { display: grid; overflow: hidden; }
+.auth-flow-login, .auth-flow-recovery, .recovery-page { grid-area: 1 / 1; min-width: 0; transition: transform 350ms ease-in-out, visibility 350ms; }
+.auth-flow-login, .auth-flow-recovery { align-self: start; }
+.auth-flow[data-recovery="false"] .auth-flow-recovery { transform: translateX(-100%); visibility: hidden; }
+.auth-flow[data-recovery="true"] .auth-flow-login { transform: translateX(100%); visibility: hidden; }
+.recovery-page[data-position="previous"] { transform: translateX(100%); visibility: hidden; }
+.recovery-page[data-position="next"] { transform: translateX(-100%); visibility: hidden; }
+.recovery-page h3 { margin: 0 0 8px; color: var(--drawer-text); font-size: 20px; }
+.recovery-page > p { margin: 0 0 22px; color: var(--drawer-text); line-height: 1.5; }
+.recovery-code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.auth-sheet .auth-form .recovery-code input { min-width: 0; padding: 8px 0; text-align: center; }
+.recovery-code[data-error] { animation: recovery-shake 250ms ease-in-out; }
+.recovery-resend { margin: 4px 0; text-align: center; line-height: 1.8; font-size: 14px; }
+.auth-sheet .recovery-resend button { border: 0; padding: 0; background: transparent; color: var(--drawer-accent); font: inherit; font-weight: 600; }
+.auth-sheet .recovery-resend button:disabled { opacity: .5; }
+.recovery-success { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 20px; border-radius: 50%; background: var(--drawer-accent); color: white; animation: auth-check 250ms ease-out both; }
+@keyframes recovery-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .auth-flow-login, .auth-flow-recovery, .recovery-page { transition: none; }
+  .recovery-code[data-error], .recovery-success { animation: none; }
+}
+
 .auth-tabs {
   position: relative;
   display: grid;
