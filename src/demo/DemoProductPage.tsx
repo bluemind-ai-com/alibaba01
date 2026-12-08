@@ -19,7 +19,7 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
   const feedback = useAddToBagFeedback();
   const addButton = useRef<HTMLButtonElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const images = product.images;
+  const images = ["/assets/menu-utensils.svg"];
   const total = unitPrice(product, selections) * quantity;
   const valid = validateSelections(product, selections);
   function select(group: string, key: string, multiple: boolean) {
