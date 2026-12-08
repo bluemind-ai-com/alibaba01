@@ -13,7 +13,7 @@ export function ProductMedia({ src, emoji, name }: { src?: string; emoji: string
 export function Quantity({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   return <div className="demo-quantity" role="group" aria-label="Antal">
     <button type="button" aria-label="Minska antal" disabled={value <= 1} onClick={() => onChange(value - 1)}><Minus size={18} /></button>
-    <output aria-live="polite" aria-label="Valt antal">{value}</output>
+    <output key={value} aria-live="polite" aria-label="Valt antal">{value}</output>
     <button type="button" aria-label="Öka antal" disabled={value >= 20} onClick={() => onChange(value + 1)}><Plus size={18} /></button>
   </div>;
 }

@@ -26,7 +26,7 @@ function ProductSheet({ productKey, onClose, onAdded }: { productKey: string; on
     closingRef.current = true;
     setClosing(true);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    timer.current = setTimeout(afterClose, reduced ? 0 : 400);
+    timer.current = setTimeout(afterClose, reduced ? 0 : 220);
   }
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
