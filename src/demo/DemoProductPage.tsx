@@ -26,7 +26,7 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
     setMessage("");
     setSelections(current => ({ ...current, [group]: multiple ? current[group]?.includes(key) ? current[group].filter(value => value !== key) : [...(current[group] ?? []), key] : key ? [key] : [] }));
   }
-  const exclusions = <IngredientExclusions config={product.ingredientExclusions} selected={selections.exclusions ?? []} onToggle={key => select("exclusions", key, true)} />;
+  const exclusions = <IngredientExclusions config={product.ingredientExclusions} selected={selections.exclusions ?? []} onToggle={key => select("exclusions", key, true)} compact={Boolean(onAdded)} />;
   return <article className="demo-ordering demo-product-page">
     <div className="demo-product-gallery">
       <div className="demo-large-image" onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={event => {
@@ -75,7 +75,7 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
         </div> : <p className="demo-feedback" role="status">{message}</p>}
       </form>
     </div>
-    {onAdded && footerTarget ? createPortal(<div className="demo-sheet-purchase"><Quantity value={quantity} onChange={setQuantity} /><button ref={addButton} className="demo-primary" type="submit" form="demo-product-sheet-form" disabled={!valid}><span>Lägg till</span><strong aria-live="polite">{formatDemoPrice(total)}</strong></button><p className="demo-sheet-disclaimer">Demo – ingen riktig beställning skickas.</p></div>, footerTarget) : null}
+    {onAdded && footerTarget ? createPortal(<div className="demo-sheet-purchase"><Quantity value={quantity} onChange={setQuantity} /><button ref={addButton} className="demo-primary" type="submit" form="demo-product-sheet-form" disabled={!valid}><span>Lägg till</span><strong aria-live="polite">{formatDemoPrice(total)}</strong></button></div>, footerTarget) : null}
   </article>;
 }
 export function DemoProductPage({ productKey, onAdded, footerTarget }: { productKey: string; onAdded?: (name: string) => void; footerTarget?: HTMLElement | null }) {
