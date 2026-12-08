@@ -1059,6 +1059,10 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   opacity: 1;
 }
 
+.auth-sheet .auth-bankid { margin-top: 10px; }
+.auth-bankid img { display: block; width: auto; height: 24px; }
+.auth-bankid-soon { margin: 6px 0 0; text-align: center; font-size: 12px; color: var(--drawer-text); }
+
 .auth-separator {
   display: flex;
   align-items: center;

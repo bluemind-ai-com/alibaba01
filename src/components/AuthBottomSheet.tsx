@@ -222,6 +222,10 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
             <button className="auth-google" type="button" disabled title="Google-inloggning är inte tillgänglig ännu">
               <img src="/assets/google-mark.svg" alt="" width="20" height="20" />Fortsätt med Google
             </button>
+            <button className="auth-google auth-bankid" type="button" disabled aria-label="Fortsätt med BankID" aria-describedby="auth-bankid-soon">
+              <span>Fortsätt med</span><img src="/assets/bankid-logo.svg" alt="" />
+            </button>
+            <p className="auth-bankid-soon" id="auth-bankid-soon">Coming soon</p>
           </div>
         </div>
       </aside>
