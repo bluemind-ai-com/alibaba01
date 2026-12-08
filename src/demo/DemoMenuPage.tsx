@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { replacePageUrl, useLocation } from "../navigation";
-import { ArrowLeft, Search, X } from "lucide-react";
-import { demoCategories, searchDemoProducts, type DemoProduct } from "./menuData";
+import { Search, X } from "lucide-react";
+import { demoCategories, searchDemoProducts } from "./menuData";
 import { DemoProductCard } from "./DemoProductCard";
 import { DemoProductPage } from "./DemoProductPage";
-import { ProductMedia } from "./DemoUi";
-import { categoryCardMedia } from "./categoryCardMedia";
 import "../styles/menu.css";
 import "./demoMenu.css";
 
@@ -14,10 +12,6 @@ function saveQuery(value: string) {
   const url = new URL(window.location.href);
   if (value) url.searchParams.set("q", value); else url.searchParams.delete("q");
   replacePageUrl(url);
-}
-function currentCategory() {
-  const slug = window.location.hash.slice(1);
-  return slug === "fries" ? "salads" : slug;
 }
 
 function ProductSheet({ productKey, onClose, onAdded }: { productKey: string; onClose: () => void; onAdded: (name: string) => void }) {
@@ -52,20 +46,51 @@ export function DemoMenuPage() {
   const [, refreshQuery] = useState(0);
   const [addedMessage, setAddedMessage] = useState("");
   const [productKey, setProductKey] = useState<string | null>(null);
-  const slug = currentCategory();
-  const selected = demoCategories.find(category => category.slug === slug);
+  const [activeCategory, setActiveCategory] = useState(demoCategories[0]?.slug ?? "");
+  const tabsRef = useRef<HTMLElement>(null);
   const searching = query.trim().length > 0;
-  const products = selected ? selected.products : searchDemoProducts(query);
-  return <section className="menu-page demo-menu" aria-labelledby={selected ? "category-title" : "menu-page-title"}>
-    {!selected ? <><div className="menu-page-header" id="menu-top"><h1 id="menu-page-title">Vår meny</h1></div>
-      <div className="menu-search" role="search"><Search size={20} aria-hidden="true" /><input type="search" placeholder="Sök efter mat…" aria-label="Sök efter mat" value={query} onChange={event => { saveQuery(event.target.value); refreshQuery(value => value + 1); }} />{query ? <button type="button" aria-label="Rensa sökning" onClick={() => { saveQuery(""); refreshQuery(value => value + 1); }}><X size={20} /></button> : null}</div></> : null}
+  const matchingProducts = searching ? new Set(searchDemoProducts(query).map(product => product.key)) : null;
+  const visibleCategories = demoCategories.map(category => ({ ...category, products: matchingProducts ? category.products.filter(product => matchingProducts.has(product.key)) : category.products })).filter(category => category.products.length > 0);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const threshold = (tabsRef.current?.getBoundingClientRect().bottom ?? 110) + 24;
+      const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-menu-section]"));
+      let active = sections[0]?.dataset.menuSection;
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= threshold) active = section.dataset.menuSection;
+        else break;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) active = sections[sections.length - 1]?.dataset.menuSection;
+      if (active) setActiveCategory(active);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(frame); };
+  }, [query]);
+
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const selected = tabs?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!tabs || !selected) return;
+    const left = selected.offsetLeft - tabs.offsetLeft;
+    if (left < tabs.scrollLeft || left + selected.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+      tabs.scrollTo({ left: left - (tabs.clientWidth - selected.offsetWidth) / 2, behavior: "smooth" });
+    }
+  }, [activeCategory]);
+
+  return <section className="menu-page demo-menu" aria-labelledby="menu-page-title">
+    <div className="menu-page-header" id="menu-top"><h1 id="menu-page-title">Vår meny</h1></div>
+    <div className="menu-search" role="search"><Search size={20} aria-hidden="true" /><input type="search" placeholder="Sök efter mat…" aria-label="Sök efter mat" value={query} onChange={event => { saveQuery(event.target.value); refreshQuery(value => value + 1); }} />{query ? <button type="button" aria-label="Rensa sökning" onClick={() => { saveQuery(""); refreshQuery(value => value + 1); }}><X size={20} /></button> : null}</div>
     <p className="demo-menu-notice">Demomeny med exempelpriser. Ingen riktig beställning skickas.</p>
     <p className="demo-added-status" role="status" aria-live="polite">{addedMessage}</p>
-    {selected ? <><nav className="demo-category-tabs" aria-label="Menykategorier">{demoCategories.map(category => <a key={category.slug} href={`#${category.slug}`} aria-current={category.slug === selected.slug ? "page" : undefined}>{category.name}</a>)}</nav><div className="demo-category-view"><a className="demo-back-link" href="#menu-top"><ArrowLeft size={18} />Alla kategorier</a><h2 id="category-title">{selected.name}</h2></div></> : null}
-    {selected || searching ? <><ul className="demo-product-grid" aria-label="Maträtter">{products.map(product => <DemoProductCard key={product.key} product={product} onOpen={setProductKey} />)}</ul>{!products.length ? <p>Inga produkter hittades</p> : null}</> : <nav className="menu-categories" aria-label="Menykategorier">{demoCategories.map(category => {
-      const media = category.products[0] ? categoryCardMedia(category.products[0]) : undefined;
-      return <a className="menu-category-card" href={`#${category.slug}`} key={category.slug}><span className="menu-category-media"><ProductMedia src={media?.src} emoji={media?.emoji ?? category.emoji} name={media?.temporary ? `Exempelbild: ${category.name}` : category.name} /></span><span className="menu-category-label">{category.name}</span></a>;
-    })}</nav>}
+    <nav ref={tabsRef} className="demo-category-tabs" aria-label="Menykategorier">{visibleCategories.map(category => <a key={category.slug} href={`#${category.slug}`} aria-current={category.slug === activeCategory ? "location" : undefined} onClick={() => setActiveCategory(category.slug)}>{category.name}</a>)}</nav>
+    {visibleCategories.map(category => <section key={category.slug} id={category.slug} data-menu-section={category.slug} className="demo-menu-section" aria-labelledby={`${category.slug}-title`}><h2 id={`${category.slug}-title`}>{category.name}</h2><ul className="demo-product-grid" aria-label={category.name}>{category.products.map(product => <DemoProductCard key={product.key} product={product} onOpen={setProductKey} />)}</ul></section>)}
+    {!visibleCategories.length ? <p>Inga produkter hittades</p> : null}
     {productKey ? <ProductSheet productKey={productKey} onClose={() => setProductKey(null)} onAdded={name => { setAddedMessage(`${name} har lagts till i demovarukorgen.`); setProductKey(null); }} /> : null}
   </section>;
 }
