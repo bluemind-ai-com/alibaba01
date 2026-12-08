@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { replacePageUrl, useLocation } from "../navigation";
 import { Search, X } from "lucide-react";
@@ -61,6 +61,9 @@ export function DemoMenuPage() {
   const [productKey, setProductKey] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState(demoCategories[0]?.slug ?? "");
   const tabsRef = useRef<HTMLElement>(null);
+  const animationRef = useRef(0);
+  const scrollingRef = useRef(false);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
   const searching = query.trim().length > 0;
   const matchingProducts = searching ? new Set(searchDemoProducts(query).map(product => product.key)) : null;
   const visibleCategories = demoCategories.map(category => ({ ...category, products: matchingProducts ? category.products.filter(product => matchingProducts.has(product.key)) : category.products })).filter(category => category.products.length > 0);
@@ -69,6 +72,7 @@ export function DemoMenuPage() {
     let frame = 0;
     const update = () => {
       frame = 0;
+      if (scrollingRef.current) return;
       const threshold = (tabsRef.current?.getBoundingClientRect().bottom ?? 110) + 24;
       const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-menu-section]"));
       let active = sections[0]?.dataset.menuSection;
@@ -86,22 +90,73 @@ export function DemoMenuPage() {
     return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(frame); };
   }, [query]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const tabs = tabsRef.current;
     const selected = tabs?.querySelector<HTMLElement>('[aria-current="location"]');
     if (!tabs || !selected) return;
-    const left = selected.offsetLeft - tabs.offsetLeft;
-    if (left < tabs.scrollLeft || left + selected.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
-      tabs.scrollTo({ left: left - (tabs.clientWidth - selected.offsetWidth) / 2, behavior: "smooth" });
-    }
-  }, [activeCategory]);
+    const updateIndicator = () => {
+      const left = selected.getBoundingClientRect().left - tabs.getBoundingClientRect().left + tabs.scrollLeft;
+      setIndicator({ left, width: selected.offsetWidth });
+      if (left < tabs.scrollLeft || left + selected.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        tabs.scrollTo({ left: left - (tabs.clientWidth - selected.offsetWidth) / 2, behavior: reduced ? "auto" : "smooth" });
+      }
+    };
+    updateIndicator();
+    window.addEventListener("resize", updateIndicator);
+    return () => window.removeEventListener("resize", updateIndicator);
+  }, [activeCategory, query]);
+
+  useEffect(() => {
+    const interrupt = () => {
+      if (!scrollingRef.current) return;
+      cancelAnimationFrame(animationRef.current);
+      scrollingRef.current = false;
+      document.documentElement.style.removeProperty("scroll-behavior");
+    };
+    window.addEventListener("wheel", interrupt, { passive: true });
+    window.addEventListener("touchstart", interrupt, { passive: true });
+    window.addEventListener("keydown", interrupt);
+    return () => {
+      window.removeEventListener("wheel", interrupt);
+      window.removeEventListener("touchstart", interrupt);
+      window.removeEventListener("keydown", interrupt);
+      cancelAnimationFrame(animationRef.current);
+      document.documentElement.style.removeProperty("scroll-behavior");
+    };
+  }, []);
+
+  function goToCategory(slug: string) {
+    const section = document.getElementById(slug);
+    const tabs = tabsRef.current;
+    if (!section || !tabs) return;
+    cancelAnimationFrame(animationRef.current);
+    scrollingRef.current = true;
+    setActiveCategory(slug);
+    window.history.replaceState(window.history.state, "", `#${slug}`);
+    const start = window.scrollY;
+    const header = document.querySelector<HTMLElement>(".app-header")?.getBoundingClientRect().height ?? 56;
+    const target = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, start + section.getBoundingClientRect().top - header - tabs.offsetHeight - 8));
+    const distance = target - start;
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.min(650, Math.max(400, 400 + Math.abs(distance) * .035));
+    document.documentElement.style.scrollBehavior = "auto";
+    const started = performance.now();
+    const step = (now: number) => {
+      const progress = duration ? Math.min((now - started) / duration, 1) : 1;
+      const eased = progress < .5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
+      window.scrollTo(0, start + distance * eased);
+      if (progress < 1) animationRef.current = requestAnimationFrame(step);
+      else { scrollingRef.current = false; document.documentElement.style.removeProperty("scroll-behavior"); }
+    };
+    animationRef.current = requestAnimationFrame(step);
+  }
 
   return <section className="menu-page demo-menu" aria-labelledby="menu-page-title">
     <div className="menu-page-header" id="menu-top"><h1 id="menu-page-title">Vår meny</h1></div>
     <div className="menu-search" role="search"><Search size={20} aria-hidden="true" /><input type="search" placeholder="Sök efter mat…" aria-label="Sök efter mat" value={query} onChange={event => { saveQuery(event.target.value); refreshQuery(value => value + 1); }} />{query ? <button type="button" aria-label="Rensa sökning" onClick={() => { saveQuery(""); refreshQuery(value => value + 1); }}><X size={20} /></button> : null}</div>
     <p className="demo-menu-notice">Demomeny med exempelpriser. Ingen riktig beställning skickas.</p>
     <p className="demo-added-status" role="status" aria-live="polite">{addedMessage}</p>
-    <nav ref={tabsRef} className="demo-category-tabs" aria-label="Menykategorier">{visibleCategories.map(category => <a key={category.slug} href={`#${category.slug}`} aria-current={category.slug === activeCategory ? "location" : undefined} onClick={() => setActiveCategory(category.slug)}>{category.name}</a>)}</nav>
+    <nav ref={tabsRef} className="demo-category-tabs" aria-label="Menykategorier">{visibleCategories.map(category => <a key={category.slug} href={`#${category.slug}`} aria-current={category.slug === activeCategory ? "location" : undefined} onClick={event => { event.preventDefault(); goToCategory(category.slug); }}>{category.name}</a>)}<span className="demo-category-indicator" aria-hidden="true" style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }} /></nav>
     {visibleCategories.map(category => <section key={category.slug} id={category.slug} data-menu-section={category.slug} className="demo-menu-section" aria-labelledby={`${category.slug}-title`}><h2 id={`${category.slug}-title`}>{category.name}</h2><ul className="demo-product-grid" aria-label={category.name}>{category.products.map(product => <DemoProductCard key={product.key} product={product} onOpen={setProductKey} />)}</ul></section>)}
     {!visibleCategories.length ? <p>Inga produkter hittades</p> : null}
     {productKey ? <ProductSheet productKey={productKey} onClose={() => setProductKey(null)} onAdded={name => { setAddedMessage(`${name} har lagts till i demovarukorgen.`); setProductKey(null); }} /> : null}
