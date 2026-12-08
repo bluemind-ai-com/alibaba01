@@ -130,13 +130,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           )}
         </button>
 
-        {isHomePage ? (
-          <a className="home-header-brand" href="/" aria-label="Alibaba Restaurang startsida">Alibaba Restaurang</a>
-        ) : (
-          <a className="brand-mark alibaba-logo" href="/" aria-label="Alibaba startsida">
-            Alibaba
-          </a>
-        )}
+        <a className="home-header-brand" href="/" aria-label="Alibaba Restaurang startsida">Alibaba Restaurang</a>
 
         <button
           className="header-action cart-button"
