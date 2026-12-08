@@ -38,6 +38,8 @@ button {
   color: #29180f;
 }
 
+html:has(.home-foundation), body:has(.home-foundation) { background: #29180f; }
+
 /* One website header, using the approved homepage dimensions and colors. */
 .app-header {
   position: sticky;
@@ -256,6 +258,7 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
 }
 
 .home-hours p { margin: 3px 0; line-height: 1.5; }
+.home-hours + .home-location { margin-top: 45px; }
 .home-location iframe { display: block; width: 100%; aspect-ratio: 16 / 8; min-height: 240px; border: 0; border-radius: 6px; background: #e7ddd0; }
 .home-location address { margin: 16px 0 10px; font-style: normal; line-height: 1.6; }
 .home-location a { color: #4a2818; text-underline-offset: 4px; }
@@ -263,7 +266,7 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
 .home-info {
   width: 100%;
   margin: 56px auto 0;
-  padding: 32px max(20px, calc((100% - 760px) / 2)) 24px;
+  padding: 32px max(20px, calc((100% - 760px) / 2)) calc(24px + env(safe-area-inset-bottom));
   background: #29180f;
   color: #f5efe6;
   font-size: 14px;
@@ -298,10 +301,12 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
 .home-info a:hover { color: #d7bca3; }
 .home-info a:focus-visible { outline: 2px solid #f5efe6; outline-offset: 3px; }
 .home-contact a[aria-label] { width: 44px; height: 44px; justify-content: center; }
+.home-social-links { display: flex; align-items: center; gap: 8px; }
+.home-social-links > span { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; }
 
 .home-links a {
   display: block;
-  padding-block: 4px;
+  padding-block: 3.4px;
 }
 
 .home-contact a {
@@ -345,13 +350,17 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
 .home-copyright {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 6px 24px;
   margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(245 239 230 / 20%);
   font-size: 12px;
+  text-align: center;
 }
 
 .footer-credit { margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
-.home-info .footer-credit { margin-top: 12px; }
+.home-info .footer-credit { margin-top: 12px; text-align: center; }
 .home-info .footer-credit a,
 .app-footer .footer-credit a { display: inline; margin: 0; color: inherit; text-decoration: none; }
 .home-info .footer-credit a:hover,
@@ -376,6 +385,7 @@ html { scroll-padding-top: calc(56px + env(safe-area-inset-top)); }
 @media (max-width: 699px) {
   .home-header-brand { font-size: 20px; }
   .home-hours, .home-location { margin-top: 44px; }
+  .home-hours + .home-location { margin-top: 35px; }
   .home-location iframe { aspect-ratio: 4 / 3; min-height: 220px; }
 }
 
@@ -656,7 +666,7 @@ button:disabled {
 }
 
 .side-menu-footer {
-  margin-top: 0;
+  margin-top: auto;
   padding-top: 22px;
   flex-shrink: 0;
 }
