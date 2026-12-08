@@ -29,7 +29,7 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
   const exclusions = <IngredientExclusions config={product.ingredientExclusions} selected={selections.exclusions ?? []} onToggle={key => select("exclusions", key, true)} />;
   return <article className="demo-ordering demo-product-page">
     <div className="demo-product-gallery">
-      <div className="demo-large-image" onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={event => {
+      <div className={`demo-large-image${images[imageIndex] === "/assets/menu-utensils.svg" ? " is-default-image" : ""}`} onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={event => {
         const start = touchStart.current; const touch = event.changedTouches[0]; touchStart.current = null;
         if (!start || images.length < 2) return;
         const dx = touch.clientX - start.x;
