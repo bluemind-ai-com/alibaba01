@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { replacePageUrl, useLocation } from "../navigation";
-import { Search, X } from "lucide-react";
+import { Search, SearchX, X } from "lucide-react";
 import { demoCategories, searchDemoProducts } from "./menuData";
 import { DemoProductCard } from "./DemoProductCard";
 import { DemoProductPage } from "./DemoProductPage";
@@ -12,6 +12,7 @@ function readQuery() { return new URLSearchParams(window.location.search).get("q
 function saveQuery(value: string) {
   const url = new URL(window.location.href);
   if (value) url.searchParams.set("q", value); else url.searchParams.delete("q");
+  url.hash = "";
   replacePageUrl(url);
 }
 
@@ -62,6 +63,9 @@ export function DemoMenuPage() {
   const closeProduct = useCallback(() => setProductKey(null), []);
   const productAdded = useCallback((name: string) => { setAddedMessage(`${name} har lagts till i varukorgen.`); setProductKey(null); }, []);
   const [activeCategory, setActiveCategory] = useState(demoCategories[0]?.slug ?? "");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const keyboardInputRef = useRef(false);
+  const [searchKeyboardFocus, setSearchKeyboardFocus] = useState(false);
   const tabsRef = useRef<HTMLElement>(null);
   const animationRef = useRef(0);
   const scrollingRef = useRef(false);
@@ -69,6 +73,14 @@ export function DemoMenuPage() {
   const searching = query.trim().length > 0;
   const matchingProducts = searching ? new Set(searchDemoProducts(query).map(product => product.key)) : null;
   const visibleCategories = demoCategories.map(category => ({ ...category, products: matchingProducts ? category.products.filter(product => matchingProducts.has(product.key)) : category.products })).filter(category => category.products.length > 0);
+
+  useEffect(() => {
+    const pointer = () => { keyboardInputRef.current = false; setSearchKeyboardFocus(false); };
+    const keyboard = (event: KeyboardEvent) => { if (event.key === "Tab") keyboardInputRef.current = true; };
+    document.addEventListener("pointerdown", pointer, true);
+    document.addEventListener("keydown", keyboard, true);
+    return () => { document.removeEventListener("pointerdown", pointer, true); document.removeEventListener("keydown", keyboard, true); };
+  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -155,11 +167,11 @@ export function DemoMenuPage() {
 
   return <section className="menu-page demo-menu" aria-labelledby="menu-page-title">
     <div className="menu-page-header" id="menu-top"><h1 id="menu-page-title">Vår meny</h1></div>
-    <div className="menu-search" role="search"><Search size={20} aria-hidden="true" /><input type="search" placeholder="Sök efter mat…" aria-label="Sök efter mat" value={query} onChange={event => { saveQuery(event.target.value); refreshQuery(value => value + 1); }} />{query ? <button type="button" aria-label="Rensa sökning" onClick={() => { saveQuery(""); refreshQuery(value => value + 1); }}><X size={20} /></button> : null}</div>
+    <div className="menu-search" role="search" data-keyboard-focus={searchKeyboardFocus || undefined}><Search size={20} aria-hidden="true" /><input ref={searchRef} type="search" placeholder="Sök efter mat…" aria-label="Sök efter mat" value={query} onFocus={() => setSearchKeyboardFocus(keyboardInputRef.current)} onBlur={() => setSearchKeyboardFocus(false)} onChange={event => { saveQuery(event.target.value); refreshQuery(value => value + 1); }} />{query ? <button type="button" aria-label="Rensa sökning" onClick={() => { saveQuery(""); refreshQuery(value => value + 1); searchRef.current?.focus(); }}><X size={20} /></button> : null}</div>
     <p className="demo-added-status" role="status" aria-live="polite">{addedMessage}</p>
-    <nav ref={tabsRef} className="demo-category-tabs" aria-label="Menykategorier">{visibleCategories.map(category => <a key={category.slug} href={`#${category.slug}`} aria-current={category.slug === activeCategory ? "location" : undefined} onClick={event => { event.preventDefault(); goToCategory(category.slug); }}>{category.name}</a>)}<span className="demo-category-indicator" aria-hidden="true" style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }} /></nav>
+    {visibleCategories.length ? <nav ref={tabsRef} className="demo-category-tabs" aria-label="Menykategorier">{visibleCategories.map(category => <a key={category.slug} href={`#${category.slug}`} aria-current={category.slug === activeCategory ? "location" : undefined} onClick={event => { event.preventDefault(); goToCategory(category.slug); }}>{category.name}</a>)}<span className="demo-category-indicator" aria-hidden="true" style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }} /></nav> : null}
     {visibleCategories.map(category => <section key={category.slug} id={category.slug} data-menu-section={category.slug} className="demo-menu-section" aria-labelledby={`${category.slug}-title`}><h2 id={`${category.slug}-title`}>{category.name}</h2><ul className="demo-product-grid" aria-label={category.name}>{category.products.map(product => <DemoProductCard key={product.key} product={product} onOpen={setProductKey} />)}</ul></section>)}
-    {!visibleCategories.length ? <p>Inga produkter hittades</p> : null}
+    {!visibleCategories.length ? <div className="menu-no-results" role="status"><SearchX size={38} strokeWidth={1.6} aria-hidden="true" /><h2>Inga produkter hittades</h2><p>Prova att söka efter något annat.</p></div> : null}
     {productKey ? <ProductSheet productKey={productKey} onClose={closeProduct} onAdded={productAdded} /> : null}
   </section>;
 }
