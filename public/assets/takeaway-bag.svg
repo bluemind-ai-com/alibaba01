@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-  <path d="M12 12V4L14 2H24L26 4V12H23.5V4.5H14.5V12Z" fill="#AD7945" stroke="#E3BF8C" stroke-width=".7" stroke-linejoin="round"/>
-  <path d="M3 11.5L6 9.5L29 10.5L30 12.5Z" fill="#936135" stroke="#E3BF8C" stroke-width=".7" stroke-linejoin="round"/>
-  <path d="M8 13V6L10 4H20L22 6V13H19.5V6.5H10.5V13Z" fill="#D3A36A" stroke="#F0D5AC" stroke-width=".7" stroke-linejoin="round"/>
-  <path d="M2 12L30 13L29 29.5L3 30Z" fill="#C99456" stroke="#F0D5AC" stroke-width="1" stroke-linejoin="round"/>
-  <path d="M26.5 13L25.5 27L29 29.5L30 13Z" fill="#B47E43"/>
-  <path d="M3 28L25.5 27L29 29.5L3 30Z" fill="#BD874B"/>
-  <path d="M3 18L26 18.5M25.5 27L26.5 14" stroke="#A5713D" stroke-width=".8" stroke-linecap="round"/>
-  <path d="M4 14L25 14.7" stroke="#E3BB86" stroke-width=".8" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="paper" x1="2" y1="11" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D5AA78"/>
+      <stop offset="1" stop-color="#B87F4E"/>
+    </linearGradient>
+  </defs>
+  <path d="M4 10.5H28L30 12H2L4 10.5Z" fill="#8D5B35" stroke="#E1B990" stroke-width=".65" stroke-linejoin="round"/>
+  <path d="M9 12V5L11 2.7H21L23 5V12H20.7V5.2H11.3V12H9Z" fill="#BD895B" stroke="#E8C49B" stroke-width=".7" stroke-linejoin="round"/>
+  <path d="M2 12H30V29.5H2V12Z" fill="url(#paper)" stroke="#E8C49B" stroke-width=".9" stroke-linejoin="round"/>
+  <path d="M9 12V17.2M23 12V17.2" stroke="#A87548" stroke-width="1.7" stroke-linecap="square" opacity=".55"/>
+  <path d="M3 19.5H29M3 28.5H29" stroke="#A87548" stroke-width=".6" opacity=".45"/>
+  <path d="M3 13H29" stroke="#F1D2AC" stroke-width=".7" opacity=".7"/>
 </svg>
