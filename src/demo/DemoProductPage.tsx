@@ -9,7 +9,7 @@ import { IngredientExclusions } from "./IngredientExclusions";
 import { useAddToBagFeedback } from "../components/BagAnimation";
 import { useNavigationDraft } from "../hooks/useNavigationDraft";
 
-function ProductDetails({ product }: { product: DemoProduct }) {
+function ProductDetails({ product, onAdded }: { product: DemoProduct; onAdded?: (name: string) => void }) {
   const cart = useDemoCart()!;
   const [selections, setSelections] = useNavigationDraft<Selections>(`product:${product.key}:selections`, {});
   const [quantity, setQuantity] = useNavigationDraft(`product:${product.key}:quantity`, 1);
@@ -40,19 +40,19 @@ function ProductDetails({ product }: { product: DemoProduct }) {
       <h1 tabIndex={-1}>{product.name}</h1>
       <p className="demo-base-price">Från {formatDemoPrice(product.priceOre)}</p>
       {product.description && product.description !== "Ingredienser och topping ska bekräftas." ? <p>{product.description}</p> : null}
-      <section className="demo-allergens" aria-label="Ingredienser och allergener">
+      {!onAdded ? <section className="demo-allergens" aria-label="Ingredienser och allergener">
         {product.allergenVerificationStatus === "verified" ? <><h2>Ingredienser</h2><p>{product.ingredients.join(", ")}</p><h2>Allergener</h2><p>{product.allergens.join(", ")}</p></> : <><h2>Ingredienser och allergener</h2><p><Info size={18} aria-hidden="true" /> Ingredienser och allergener är ännu inte bekräftade. Kontakta restaurangen vid allergi.</p></>}
         <p>Att ta bort en ingrediens garanterar inte allergenfri mat.</p>
-      </section>
+      </section> : null}
       <form onSubmit={event => {
         event.preventDefault();
         feedback.reset();
         if (!valid) { setMessage("Välj obligatoriska tillbehör innan du lägger till produkten."); return; }
-        if (cart.add(product.key, selections, quantity)) { if (addButton.current) feedback.confirm(addButton.current, quantity); setMessage(`${quantity} × ${product.name} har lagts i påsen.`); }
+        if (cart.add(product.key, selections, quantity)) { if (onAdded) onAdded(product.name); else { if (addButton.current) feedback.confirm(addButton.current, quantity); setMessage(`${quantity} × ${product.name} har lagts i påsen.`); } }
         else setMessage("Högst 20 av samma kombination kan finnas i påsen. Ändra antalet i påsen först.");
       }}>
         {product.customizationGroups.map(group => <Fragment key={group.key}><fieldset className="demo-option-group">
-          <legend>{group.name}{group.required ? " (obligatoriskt)" : ""}</legend>
+          <legend>{group.name}{group.required ? " (obligatoriskt)" : " (valfritt)"}</legend>
           {!group.required && group.type === "single" ? <label className="demo-option"><input type="radio" name={group.key} checked={!selections[group.key]?.length} onChange={() => select(group.key, "", false)} /><span>Ingen dryck</span><span>0 kr</span></label> : null}
           {group.options.map(option => <label className="demo-option" key={option.key}>
             <input type={group.type === "multiple" ? "checkbox" : "radio"} name={group.key} checked={selections[group.key]?.includes(option.key) ?? false} required={group.required && group.type === "single"} onChange={() => select(group.key, option.key, group.type === "multiple")} />
@@ -60,10 +60,14 @@ function ProductDetails({ product }: { product: DemoProduct }) {
           </label>)}
         </fieldset>{group.key === "extras" ? exclusions : null}</Fragment>)}
         {!product.customizationGroups.some(group => group.key === "extras") ? exclusions : null}
+        {onAdded ? <section className="demo-allergens" aria-label="Ingredienser och allergener">
+          {product.allergenVerificationStatus === "verified" ? <><h2>Ingredienser</h2><p>{product.ingredients.join(", ")}</p><h2>Allergener</h2><p>{product.allergens.join(", ")}</p></> : <><h2>Ingredienser och allergener</h2><p><Info size={18} aria-hidden="true" /> Ingredienser och allergener är ännu inte bekräftade. Kontakta restaurangen vid allergi.</p></>}
+          <p>Att ta bort en ingrediens garanterar inte allergenfri mat.</p>
+        </section> : null}
         <div className="demo-purchase">
           <div className="demo-purchase-row"><span>Antal</span><Quantity value={quantity} onChange={setQuantity} /></div>
           <div className="demo-total"><span>Totalt</span><strong aria-live="polite">{formatDemoPrice(total)}</strong></div>
-          <button ref={addButton} className="demo-primary bag-add-button" type="submit" disabled={!valid} aria-label="Lägg i påsen" data-confirmed={feedback.confirmed || undefined}><span className="bag-add-label"><ShoppingBag size={19} aria-hidden="true" />Lägg i påsen</span>{feedback.confirmed ? <Check className="bag-add-check" size={19} aria-hidden="true" /> : null}</button>
+          <button ref={addButton} className="demo-primary bag-add-button" type="submit" disabled={!valid} aria-label="Lägg i påsen" data-confirmed={feedback.confirmed || undefined}><span className="bag-add-label"><ShoppingBag size={19} aria-hidden="true" />{onAdded ? "Lägg till" : "Lägg i påsen"}</span>{onAdded ? <strong>{formatDemoPrice(total)}</strong> : null}{feedback.confirmed ? <Check className="bag-add-check" size={19} aria-hidden="true" /> : null}</button>
           <p className="demo-muted">Demo – ingen riktig beställning skickas.</p>
           {!valid ? <p className="demo-muted">Välj tillbehör för att fortsätta.</p> : null}
           <p className="demo-feedback" role="status">{message}</p>
@@ -72,7 +76,7 @@ function ProductDetails({ product }: { product: DemoProduct }) {
     </div>
   </article>;
 }
-export function DemoProductPage({ productKey }: { productKey: string }) {
+export function DemoProductPage({ productKey, onAdded }: { productKey: string; onAdded?: (name: string) => void }) {
   const product = getDemoProduct(productKey);
-  return product ? <ProductDetails key={product.key} product={product} /> : <ErrorPage kind="not-found" />;
+  return product ? <ProductDetails key={product.key} product={product} onAdded={onAdded} /> : <ErrorPage kind="not-found" />;
 }

@@ -1,41 +1,14 @@
-import { Check, Plus } from "lucide-react";
-import { useDemoCart } from "./DemoCartContext";
+import { Plus } from "lucide-react";
 import { formatDemoPrice, type DemoProduct } from "./menuData";
-import { DemoLink, navigate, productHref } from "./navigation";
 import { ProductMedia } from "./DemoUi";
 import { categoryCardMedia } from "./categoryCardMedia";
-import { useAddToBagFeedback } from "../components/BagAnimation";
 
-type Props = { product: DemoProduct; categoryName?: string; onAdded: (name: string) => void; presentation?: "category" | "search" };
-export function DemoProductCard({ product, categoryName, onAdded, presentation = "search" }: Props) {
-  const feedback = useAddToBagFeedback();
-  const cart = useDemoCart();
-  const href = productHref(product.key);
-  if (presentation === "category") {
-    const media = categoryCardMedia(product);
-    return <li className="demo-product-card category-product-card" data-product-key={product.key}>
-      <DemoLink className="demo-product-link category-product-link" href={href} aria-label={`Visa ${product.name}`} title={media.temporary ? "Tillfällig exempelbild, inte ett foto av restaurangens rätt." : undefined}>
-        <div className="category-product-media">
-          <ProductMedia key={media.src ?? product.key} src={media.src} emoji={media.emoji} name={media.temporary ? `Tillfällig illustration: ${product.name}` : product.name} />
-        </div>
-        <h3>{product.name}</h3>
-        <strong className="category-product-price">Från {formatDemoPrice(product.priceOre)}</strong>
-      </DemoLink>
-    </li>;
-  }
-  return <li className="demo-product-card" data-product-key={product.key}>
-    <DemoLink className="demo-product-top demo-product-link" href={href} aria-label={`Visa ${product.name}`}>
-      <div className="demo-product-image" aria-hidden="true"><ProductMedia src={product.imageUrl} emoji={product.emoji} name="" /></div>
-      <div>{categoryName ? <p className="demo-product-category">{categoryName}</p> : null}<h3>{product.name}</h3><p className="demo-product-description">{product.description ?? "Se detaljer och tillval."}</p></div>
-    </DemoLink>
-    <div className="demo-product-actions">
-      <strong>Från {formatDemoPrice(product.priceOre)}</strong>
-      <button className="bag-add-button" data-confirmed={feedback.confirmed || undefined} type="button" disabled={!cart || !product.available} aria-label={`Lägg i påsen: ${product.name}`} onClick={event => {
-        feedback.reset();
-        if (product.customizationGroups.some(group => group.required)) { navigate(href); return; }
-        if (cart?.add(product.key)) { feedback.confirm(event.currentTarget, 1); onAdded(product.name); }
-        else navigate(href);
-      }}><span className="bag-add-label"><Plus aria-hidden="true" size={18} />Lägg i påsen</span>{feedback.confirmed ? <Check className="bag-add-check" aria-hidden="true" size={18} /> : null}</button>
-    </div>
+export function DemoProductCard({ product, onOpen }: { product: DemoProduct; onOpen: (key: string) => void }) {
+  const media = categoryCardMedia(product);
+  return <li className="demo-product-row" data-product-key={product.key}>
+    <button type="button" className="demo-product-row-button" onClick={() => onOpen(product.key)} aria-label={`Visa ${product.name}`}>
+      <span className="demo-product-row-copy"><strong>{product.name}</strong><span className="demo-product-row-description">{product.description || "Se detaljer och tillval."}</span><b>Från {formatDemoPrice(product.priceOre)}</b></span>
+      <span className="demo-product-row-media"><ProductMedia src={media.src} emoji={media.emoji} name={media.temporary ? `Exempelbild: ${product.name}` : product.name} /><span className="demo-product-plus" aria-hidden="true"><Plus size={19} /></span></span>
+    </button>
   </li>;
 }
