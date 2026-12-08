@@ -578,7 +578,7 @@ button:disabled {
   display: flex;
   justify-content: flex-end;
   flex-shrink: 0;
-  margin-bottom: 18px;
+  margin-bottom: 11px;
 }
 
 .side-menu .side-menu-close,
@@ -605,12 +605,12 @@ button:disabled {
 .side-menu-nav a,
 .side-menu-nav button {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 18px;
+  grid-template-columns: 34px minmax(0, 1fr) 18px;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 72px;
-  padding: 14px 0;
+  min-height: 61px;
+  padding: 10px 0;
   border: 0;
   border-bottom: 1px solid var(--drawer-border);
   color: var(--drawer-text);
@@ -631,8 +631,8 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--drawer-radius);
   background: var(--drawer-icon-background);
   color: var(--drawer-accent);
@@ -656,14 +656,14 @@ button:disabled {
 }
 
 .side-menu-footer {
-  margin-top: auto;
-  padding-top: 28px;
+  margin-top: 0;
+  padding-top: 22px;
   flex-shrink: 0;
 }
 
 .side-menu-footer img {
   display: block;
-  width: min(144px, 100%);
+  width: min(122px, 100%);
   height: auto;
   margin-inline: auto;
 }

@@ -204,7 +204,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
             aria-label="Stäng meny"
             onClick={() => setIsMenuOpen(false)}
           >
-            <X aria-hidden="true" size={24} strokeWidth={2.6} />
+            <X aria-hidden="true" size={20} strokeWidth={2.6} />
           </button>
         </div>
 
@@ -223,11 +223,6 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
               <ChevronRight className="menu-item-arrow" aria-hidden="true" size={18} strokeWidth={1.8} />
             </a>
           ) : null}
-          <button type="button" onClick={() => { setCheckoutAfterAuth(false); openAuthSheet("login"); }}>
-            <span className="side-menu-icon"><LogIn aria-hidden="true" size={21} strokeWidth={1.8} /></span>
-            <span>Logga in</span>
-            <ChevronRight className="menu-item-arrow" aria-hidden="true" size={18} strokeWidth={1.8} />
-          </button>
           {menuPath !== "/about" ? (
             <a href="/about" onClick={() => setIsMenuOpen(false)}>
               <span className="side-menu-icon"><Info aria-hidden="true" size={21} strokeWidth={1.8} /></span>
@@ -242,6 +237,11 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
               <ChevronRight className="menu-item-arrow" aria-hidden="true" size={18} strokeWidth={1.8} />
             </a>
           ) : null}
+          <button type="button" onClick={() => { setCheckoutAfterAuth(false); openAuthSheet("login"); }}>
+            <span className="side-menu-icon"><LogIn aria-hidden="true" size={21} strokeWidth={1.8} /></span>
+            <span>Logga in</span>
+            <ChevronRight className="menu-item-arrow" aria-hidden="true" size={18} strokeWidth={1.8} />
+          </button>
         </nav>
 
         <div className="side-menu-footer">
