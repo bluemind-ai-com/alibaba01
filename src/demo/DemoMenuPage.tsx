@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { replacePageUrl, useLocation } from "../navigation";
 import { Search, X } from "lucide-react";
 import { demoCategories, searchDemoProducts } from "./menuData";
@@ -16,13 +17,24 @@ function saveQuery(value: string) {
 
 function ProductSheet({ productKey, onClose, onAdded }: { productKey: string; onClose: () => void; onAdded: (name: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closingRef = useRef(false);
+  const [closing, setClosing] = useState(false);
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
+  function close(afterClose = onClose) {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    timer.current = setTimeout(afterClose, reduced ? 0 : 400);
+  }
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") { event.preventDefault(); onClose(); }
+      if (event.key === "Escape") { event.preventDefault(); close(); }
       if (event.key !== "Tab" || !ref.current) return;
       const controls = Array.from(ref.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href], textarea, select'));
       if (!controls.length) return;
@@ -30,14 +42,15 @@ function ProductSheet({ productKey, onClose, onAdded }: { productKey: string; on
       else if (!event.shiftKey && document.activeElement === controls[controls.length - 1]) { event.preventDefault(); controls[0].focus(); }
     }
     document.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = originalOverflow; document.removeEventListener("keydown", onKey); previous?.focus(); };
+    return () => { if (timer.current) clearTimeout(timer.current); document.body.style.overflow = originalOverflow; document.removeEventListener("keydown", onKey); previous?.focus(); };
   }, [onClose]);
-  return <div className="demo-sheet-overlay" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return createPortal(<div className="demo-sheet-overlay" data-closing={closing || undefined} onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
     <div ref={ref} className="demo-product-sheet" role="dialog" aria-modal="true" aria-label="Produktinformation">
-      <button className="demo-sheet-close" type="button" aria-label="Stäng" onClick={onClose}><X size={21} /></button>
-      <DemoProductPage productKey={productKey} onAdded={onAdded} />
+      <button className="demo-sheet-close" type="button" aria-label="Stäng" onClick={() => close()}><X size={21} /></button>
+      <div className="demo-sheet-scroll"><DemoProductPage productKey={productKey} footerTarget={footer} onAdded={name => close(() => onAdded(name))} /></div>
+      <div className="demo-sheet-footer" ref={setFooter} />
     </div>
-  </div>;
+  </div>, document.body);
 }
 
 export function DemoMenuPage() {

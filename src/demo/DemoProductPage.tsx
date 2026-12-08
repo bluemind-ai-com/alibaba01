@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Info, ShoppingBag } from "lucide-react";
 import { useDemoCart } from "./DemoCartContext";
 import { formatDemoPrice, getDemoProduct, type DemoProduct } from "./menuData";
@@ -9,7 +10,7 @@ import { IngredientExclusions } from "./IngredientExclusions";
 import { useAddToBagFeedback } from "../components/BagAnimation";
 import { useNavigationDraft } from "../hooks/useNavigationDraft";
 
-function ProductDetails({ product, onAdded }: { product: DemoProduct; onAdded?: (name: string) => void }) {
+function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProduct; onAdded?: (name: string) => void; footerTarget?: HTMLElement | null }) {
   const cart = useDemoCart()!;
   const [selections, setSelections] = useNavigationDraft<Selections>(`product:${product.key}:selections`, {});
   const [quantity, setQuantity] = useNavigationDraft(`product:${product.key}:quantity`, 1);
@@ -44,7 +45,7 @@ function ProductDetails({ product, onAdded }: { product: DemoProduct; onAdded?: 
         {product.allergenVerificationStatus === "verified" ? <><h2>Ingredienser</h2><p>{product.ingredients.join(", ")}</p><h2>Allergener</h2><p>{product.allergens.join(", ")}</p></> : <><h2>Ingredienser och allergener</h2><p><Info size={18} aria-hidden="true" /> Ingredienser och allergener är ännu inte bekräftade. Kontakta restaurangen vid allergi.</p></>}
         <p>Att ta bort en ingrediens garanterar inte allergenfri mat.</p>
       </section> : null}
-      <form onSubmit={event => {
+      <form id="demo-product-sheet-form" onSubmit={event => {
         event.preventDefault();
         feedback.reset();
         if (!valid) { setMessage("Välj obligatoriska tillbehör innan du lägger till produkten."); return; }
@@ -64,19 +65,20 @@ function ProductDetails({ product, onAdded }: { product: DemoProduct; onAdded?: 
           {product.allergenVerificationStatus === "verified" ? <><h2>Ingredienser</h2><p>{product.ingredients.join(", ")}</p><h2>Allergener</h2><p>{product.allergens.join(", ")}</p></> : <><h2>Ingredienser och allergener</h2><p><Info size={18} aria-hidden="true" /> Ingredienser och allergener är ännu inte bekräftade. Kontakta restaurangen vid allergi.</p></>}
           <p>Att ta bort en ingrediens garanterar inte allergenfri mat.</p>
         </section> : null}
-        <div className="demo-purchase">
+        {!onAdded ? <div className="demo-purchase">
           <div className="demo-purchase-row"><span>Antal</span><Quantity value={quantity} onChange={setQuantity} /></div>
           <div className="demo-total"><span>Totalt</span><strong aria-live="polite">{formatDemoPrice(total)}</strong></div>
-          <button ref={addButton} className="demo-primary bag-add-button" type="submit" disabled={!valid} aria-label="Lägg i påsen" data-confirmed={feedback.confirmed || undefined}><span className="bag-add-label"><ShoppingBag size={19} aria-hidden="true" />{onAdded ? "Lägg till" : "Lägg i påsen"}</span>{onAdded ? <strong>{formatDemoPrice(total)}</strong> : null}{feedback.confirmed ? <Check className="bag-add-check" size={19} aria-hidden="true" /> : null}</button>
+          <button ref={addButton} className="demo-primary bag-add-button" type="submit" disabled={!valid} aria-label="Lägg i påsen" data-confirmed={feedback.confirmed || undefined}><span className="bag-add-label"><ShoppingBag size={19} aria-hidden="true" />Lägg i påsen</span>{feedback.confirmed ? <Check className="bag-add-check" size={19} aria-hidden="true" /> : null}</button>
           <p className="demo-muted">Demo – ingen riktig beställning skickas.</p>
           {!valid ? <p className="demo-muted">Välj tillbehör för att fortsätta.</p> : null}
           <p className="demo-feedback" role="status">{message}</p>
-        </div>
+        </div> : <p className="demo-feedback" role="status">{message}</p>}
       </form>
     </div>
+    {onAdded && footerTarget ? createPortal(<div className="demo-sheet-purchase"><Quantity value={quantity} onChange={setQuantity} /><button ref={addButton} className="demo-primary" type="submit" form="demo-product-sheet-form" disabled={!valid}><span>Lägg till</span><strong aria-live="polite">{formatDemoPrice(total)}</strong></button><p className="demo-sheet-disclaimer">Demo – ingen riktig beställning skickas.</p></div>, footerTarget) : null}
   </article>;
 }
-export function DemoProductPage({ productKey, onAdded }: { productKey: string; onAdded?: (name: string) => void }) {
+export function DemoProductPage({ productKey, onAdded, footerTarget }: { productKey: string; onAdded?: (name: string) => void; footerTarget?: HTMLElement | null }) {
   const product = getDemoProduct(productKey);
-  return product ? <ProductDetails key={product.key} product={product} onAdded={onAdded} /> : <ErrorPage kind="not-found" />;
+  return product ? <ProductDetails key={product.key} product={product} onAdded={onAdded} footerTarget={footerTarget} /> : <ErrorPage kind="not-found" />;
 }
