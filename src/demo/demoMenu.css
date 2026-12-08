@@ -252,8 +252,8 @@ html:has(.demo-menu) { scroll-behavior: smooth; }
 .demo-sheet-purchase > .demo-primary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 48px; padding: 10px 18px; border: 0; border-radius: 999px; background: #4a2818; color: white; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
 .demo-sheet-purchase > .demo-primary:disabled { opacity: .45; }
 .demo-sheet-purchase :focus-visible { outline: 2px solid #4a2818; outline-offset: 3px; }
-.menu-shell:has(.menu-floating-order) > .app-main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
-.menu-floating-order { position: fixed; z-index: 20; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: min(440px, calc(100% - 32px)); min-height: 56px; padding: 8px 16px 8px 10px; border: 0; border-radius: 999px; background: #4a2818; color: white; font: inherit; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; animation: menu-order-in 300ms ease-out both; }
+.menu-shell:has(.menu-floating-order) > .app-main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+.app-shell .menu-floating-order { position: fixed; z-index: 20; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: min(480px, calc(100% - 24px)); min-height: 64px; padding: 12px 20px 12px 14px; border: 0; border-radius: 999px; background: #4a2818; color: white; font: inherit; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; animation: menu-order-in 300ms ease-out both; }
 .menu-floating-order strong { white-space: nowrap; }
 .menu-floating-count { display: grid; place-items: center; min-width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.18); }
 @keyframes menu-order-in { from { opacity: 0; transform: translate(-50%, 20px); } to { opacity: 1; transform: translate(-50%, 0); } }

@@ -38,7 +38,7 @@ button {
   color: #29180f;
 }
 
-html:has(.home-foundation), body:has(.home-foundation) { background: #29180f; }
+html:has(footer.home-info), body:has(footer.home-info) { background: #29180f; }
 
 /* One website header, using the approved homepage dimensions and colors. */
 .app-header {

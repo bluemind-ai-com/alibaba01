@@ -50,6 +50,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const isHomePage = currentPath === "/";
   const isContactPage = currentPath === "/contact";
   const isMenuPage = currentPath === "/menu";
+  const showFooter = shouldShowFooter(currentPath, orderingPage);
   const pageClass = (className: string, homeClass?: string) => isHomePage ? homeClass : className;
 
   useEffect(() => {
@@ -61,8 +62,8 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       document.head.appendChild(themeColor);
     }
 
-    themeColor.content = "#29180F";
-  }, []);
+    themeColor.content = showFooter ? "#29180F" : "#F5EFE6";
+  }, [showFooter]);
 
   useEffect(() => {
     document.body.style.overflow = isMenuOpen || isCartOpen || isAuthOpen ? "hidden" : "";
@@ -281,7 +282,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       {isMenuPage && demoCart && demoCart.count > 0 && !isMenuOpen && !isCartOpen && !isAuthOpen ? <button className="menu-floating-order" type="button" aria-controls="cart-drawer" onClick={() => setIsCartOpen(true)}>
         <span className="menu-floating-count">{demoCart.count}</span><span>Visa beställning</span><strong>{demoCart.totalLabel}</strong>
       </button> : null}
-      {shouldShowFooter(currentPath, orderingPage) && <Footer inert={isAuthOpen} />}
+      {showFooter && <Footer inert={isAuthOpen} />}
     </div>
     {bagAnimation.layer}
     </BagAnimationContext.Provider>
