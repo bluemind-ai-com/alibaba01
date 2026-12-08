@@ -26,7 +26,7 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
     setMessage("");
     setSelections(current => ({ ...current, [group]: multiple ? current[group]?.includes(key) ? current[group].filter(value => value !== key) : [...(current[group] ?? []), key] : key ? [key] : [] }));
   }
-  const exclusions = <IngredientExclusions config={product.ingredientExclusions} selected={selections.exclusions ?? []} onToggle={key => select("exclusions", key, true)} compact={Boolean(onAdded)} />;
+  const exclusions = <IngredientExclusions config={product.ingredientExclusions} selected={selections.exclusions ?? []} onToggle={key => select("exclusions", key, true)} />;
   return <article className="demo-ordering demo-product-page">
     <div className="demo-product-gallery">
       <div className="demo-large-image" onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={event => {
@@ -69,7 +69,6 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
           <div className="demo-purchase-row"><span>Antal</span><Quantity value={quantity} onChange={setQuantity} /></div>
           <div className="demo-total"><span>Totalt</span><strong aria-live="polite">{formatDemoPrice(total)}</strong></div>
           <button ref={addButton} className="demo-primary bag-add-button" type="submit" disabled={!valid} aria-label="Lägg i påsen" data-confirmed={feedback.confirmed || undefined}><span className="bag-add-label"><ShoppingBag size={19} aria-hidden="true" />Lägg i påsen</span>{feedback.confirmed ? <Check className="bag-add-check" size={19} aria-hidden="true" /> : null}</button>
-          <p className="demo-muted">Demo – ingen riktig beställning skickas.</p>
           {!valid ? <p className="demo-muted">Välj tillbehör för att fortsätta.</p> : null}
           <p className="demo-feedback" role="status">{message}</p>
         </div> : <p className="demo-feedback" role="status">{message}</p>}

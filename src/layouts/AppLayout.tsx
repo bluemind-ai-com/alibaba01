@@ -250,7 +250,6 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           </button>
         </div>
 
-        {demoCart && demoCart.count > 0 ? <p className="demo-cart-notice">Demovarukorg. Tillfälliga priser. Ingen riktig beställning eller betalning genomförs.</p> : null}
         <CartDrawerContent
           items={demoCart?.items ?? []}
           totalLabel={demoCart?.totalLabel ?? "0 kr"}
@@ -260,8 +259,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           subtotalLabel={demoCart?.totalLabel}
           onCheckout={demoFlow ? () => {
             setIsCartOpen(false);
-            if (demoFlow.session) demoFlow.checkout();
-            else { setCheckoutAfterAuth(true); openAuthSheet(); }
+            demoFlow.checkout();
           } : undefined}
           onGoToMenu={() => {
             setIsCartOpen(false);

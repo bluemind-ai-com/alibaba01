@@ -60,7 +60,7 @@ export function DemoMenuPage() {
   const [addedMessage, setAddedMessage] = useState("");
   const [productKey, setProductKey] = useState<string | null>(null);
   const closeProduct = useCallback(() => setProductKey(null), []);
-  const productAdded = useCallback((name: string) => { setAddedMessage(`${name} har lagts till i demovarukorgen.`); setProductKey(null); }, []);
+  const productAdded = useCallback((name: string) => { setAddedMessage(`${name} har lagts till i varukorgen.`); setProductKey(null); }, []);
   const [activeCategory, setActiveCategory] = useState(demoCategories[0]?.slug ?? "");
   const tabsRef = useRef<HTMLElement>(null);
   const animationRef = useRef(0);
@@ -156,7 +156,6 @@ export function DemoMenuPage() {
   return <section className="menu-page demo-menu" aria-labelledby="menu-page-title">
     <div className="menu-page-header" id="menu-top"><h1 id="menu-page-title">Vår meny</h1></div>
     <div className="menu-search" role="search"><Search size={20} aria-hidden="true" /><input type="search" placeholder="Sök efter mat…" aria-label="Sök efter mat" value={query} onChange={event => { saveQuery(event.target.value); refreshQuery(value => value + 1); }} />{query ? <button type="button" aria-label="Rensa sökning" onClick={() => { saveQuery(""); refreshQuery(value => value + 1); }}><X size={20} /></button> : null}</div>
-    <p className="demo-menu-notice">Demomeny med exempelpriser. Ingen riktig beställning skickas.</p>
     <p className="demo-added-status" role="status" aria-live="polite">{addedMessage}</p>
     <nav ref={tabsRef} className="demo-category-tabs" aria-label="Menykategorier">{visibleCategories.map(category => <a key={category.slug} href={`#${category.slug}`} aria-current={category.slug === activeCategory ? "location" : undefined} onClick={event => { event.preventDefault(); goToCategory(category.slug); }}>{category.name}</a>)}<span className="demo-category-indicator" aria-hidden="true" style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }} /></nav>
     {visibleCategories.map(category => <section key={category.slug} id={category.slug} data-menu-section={category.slug} className="demo-menu-section" aria-labelledby={`${category.slug}-title`}><h2 id={`${category.slug}-title`}>{category.name}</h2><ul className="demo-product-grid" aria-label={category.name}>{category.products.map(product => <DemoProductCard key={product.key} product={product} onOpen={setProductKey} />)}</ul></section>)}

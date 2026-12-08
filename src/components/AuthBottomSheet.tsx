@@ -121,7 +121,6 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
           </button>
         </div>
         <div className="auth-sheet-body">
-          {onDemoContinue ? <div className="demo-auth-continuation"><p>Demoläge. Inget riktigt konto skapas. Ange inga lösenord eller personuppgifter.</p><button className="auth-primary" type="button" onClick={onDemoContinue}>Fortsätt i demoläge</button></div> : null}
           <div className="auth-tabs" role="tablist" aria-label="Inloggning och registrering">
             {(["login", "signup"] as const).map(tab => (
               <button
