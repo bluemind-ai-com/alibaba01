@@ -888,14 +888,13 @@ button:disabled {
 .auth-sheet {
   position: fixed;
   z-index: 70;
-  inset: auto 0 var(--auth-keyboard-offset, 0px);
+  inset: var(--auth-sheet-top, 10dvh) 0 auto;
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: 520px;
-  height: 90vh;
-  height: 90dvh;
-  max-height: var(--auth-visible-height, 90dvh);
+  height: var(--auth-sheet-height, 90vh);
+  height: var(--auth-sheet-height, 90dvh);
   margin-inline: auto;
   overflow: hidden;
   border-radius: 20px 20px 0 0;
@@ -966,6 +965,8 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   overscroll-behavior: contain;
   padding: 4px max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   scroll-padding-block: 16px;
+  margin-bottom: var(--auth-keyboard-inset, 0px);
+  -webkit-overflow-scrolling: touch;
 }
 
 .auth-sheet .auth-sheet-back { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; background: transparent; color: var(--drawer-accent); }
@@ -1103,8 +1104,8 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   opacity: 1;
 }
 
-.auth-sheet .auth-bankid { margin-top: 10px; }
-.auth-bankid img { display: block; width: auto; height: 24px; }
+.auth-sheet .auth-bankid { margin-top: 10px; padding-block: 5px; }
+.auth-bankid img { display: block; width: auto; height: 34px; }
 .auth-bankid-soon { margin: 6px 0 0; text-align: center; font-size: 12px; color: var(--drawer-text); }
 
 .auth-separator {
@@ -1121,12 +1122,6 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   flex: 1;
   height: 1px;
   background: var(--drawer-border);
-}
-
-@media (min-width: 700px) {
-  .auth-sheet {
-    height: min(90dvh, 720px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

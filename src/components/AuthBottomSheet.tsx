@@ -87,7 +87,8 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
     const sheet = sheetRef.current;
     const returnTarget = returnFocusRef.current;
     const scrollY = window.scrollY;
-    const { position, top, width } = document.body.style;
+    const { position, top, width, overflow } = document.body.style;
+    const rootOverflow = document.documentElement.style.overflow;
     const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const previousTheme = themeColor?.content;
     if (themeColor) themeColor.content = "#f5efe6";
@@ -95,6 +96,8 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
     document.body.style.position = "fixed";
     document.body.style.top = `-${scrollY}px`;
     document.body.style.width = "100%";
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     sheet?.querySelector<HTMLButtonElement>(".auth-sheet-close")?.focus({ preventScroll: true });
 
     function trapFocus(event: KeyboardEvent) {
@@ -111,16 +114,57 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
       }
     }
 
-    // VisualViewport accounts for keyboards that overlay the CSS viewport on iOS.
+    // Keep the sheet anchored while only its internal scrollport avoids the keyboard.
     const viewport = window.visualViewport;
-    function fitVisibleViewport() {
-      if (!viewport || viewport.scale !== 1) return;
-      sheet?.style.setProperty("--auth-visible-height", `${viewport.height * 0.9}px`);
-      sheet?.style.setProperty("--auth-keyboard-offset", `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`);
+    const body = sheet?.querySelector<HTMLElement>(".auth-sheet-body");
+    let baselineBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    let baselineWidth = viewport?.width ?? window.innerWidth;
+    let keyboardOpen = false;
+    let scrollBeforeKeyboard = 0;
+    let viewportFrame = 0;
+    function revealFocusedField() {
+      const focused = document.activeElement;
+      if (!body || !(focused instanceof HTMLInputElement) || !body.contains(focused)) return;
+      const bounds = focused.getBoundingClientRect();
+      const area = body.getBoundingClientRect();
+      const visibleBottom = viewport ? Math.min(area.bottom, viewport.offsetTop + viewport.height) : area.bottom;
+      const topLimit = Math.max(area.top, viewport?.offsetTop ?? area.top) + 12;
+      const bottomLimit = visibleBottom - 12;
+      if (bounds.bottom > bottomLimit) body.scrollTop += bounds.bottom - bottomLimit;
+      else if (bounds.top < topLimit) body.scrollTop -= topLimit - bounds.top;
     }
+    function fitVisibleViewport() {
+      if (!viewport || !sheet || viewport.scale !== 1) return;
+      const visibleBottom = viewport.offsetTop + viewport.height;
+      if (Math.abs(viewport.width - baselineWidth) > 40) {
+        baselineWidth = viewport.width;
+        baselineBottom = visibleBottom;
+        keyboardOpen = false;
+      }
+      const occlusion = Math.max(0, baselineBottom - visibleBottom);
+      const isKeyboard = occlusion > 100;
+      if (!isKeyboard && !keyboardOpen) {
+        baselineBottom = visibleBottom;
+        const height = Math.min(viewport.height * 0.9, viewport.width >= 700 ? 720 : Infinity);
+        sheet.style.setProperty("--auth-sheet-height", `${height}px`);
+        sheet.style.setProperty("--auth-sheet-top", `${visibleBottom - height}px`);
+      }
+      if (isKeyboard && !keyboardOpen) scrollBeforeKeyboard = body?.scrollTop ?? 0;
+      sheet.style.setProperty("--auth-keyboard-inset", `${isKeyboard ? occlusion : 0}px`);
+      if (!isKeyboard && keyboardOpen && body) body.scrollTop = scrollBeforeKeyboard;
+      keyboardOpen = isKeyboard;
+      cancelAnimationFrame(viewportFrame);
+      viewportFrame = requestAnimationFrame(() => { if (isKeyboard) revealFocusedField(); });
+    }
+    const focusInput = (event: FocusEvent) => {
+      if (!(event.target instanceof HTMLInputElement)) return;
+      cancelAnimationFrame(viewportFrame);
+      viewportFrame = requestAnimationFrame(() => { if (keyboardOpen) revealFocusedField(); });
+    };
     fitVisibleViewport();
     viewport?.addEventListener("resize", fitVisibleViewport);
     viewport?.addEventListener("scroll", fitVisibleViewport);
+    sheet?.addEventListener("focusin", focusInput);
     sheet?.addEventListener("keydown", trapFocus);
     const pointer = () => { keyboardInputRef.current = false; setKeyboardFocus(false); };
     const keyboard = (event: KeyboardEvent) => { if (event.key === "Tab") keyboardInputRef.current = true; };
@@ -131,10 +175,17 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
       document.removeEventListener("keydown", keyboard, true);
       viewport?.removeEventListener("resize", fitVisibleViewport);
       viewport?.removeEventListener("scroll", fitVisibleViewport);
+      sheet?.removeEventListener("focusin", focusInput);
+      cancelAnimationFrame(viewportFrame);
       sheet?.removeEventListener("keydown", trapFocus);
       document.body.style.position = position;
       document.body.style.top = top;
       document.body.style.width = width;
+      document.body.style.overflow = overflow;
+      document.documentElement.style.overflow = rootOverflow;
+      sheet?.style.removeProperty("--auth-keyboard-inset");
+      sheet?.style.removeProperty("--auth-sheet-height");
+      sheet?.style.removeProperty("--auth-sheet-top");
       if (themeColor && previousTheme) themeColor.content = previousTheme;
       window.scrollTo(0, scrollY);
       returnTarget?.focus({ preventScroll: true });
