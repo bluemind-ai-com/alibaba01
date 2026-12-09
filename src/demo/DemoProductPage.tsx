@@ -5,7 +5,8 @@ import { useDemoCart } from "./DemoCartContext";
 import { formatDemoPrice, getDemoProduct, type DemoProduct } from "./menuData";
 import { unitPrice, validateSelections, type Selections } from "./orderModel";
 import { ErrorPage } from "../components/ErrorPage";
-import { ProductMedia, Quantity } from "./DemoUi";
+import { Quantity } from "./DemoUi";
+import { DEFAULT_PRODUCT_IMAGE, ProductImage } from "../components/ProductImage";
 import { IngredientExclusions } from "./IngredientExclusions";
 import { useAddToBagFeedback } from "../components/BagAnimation";
 import { useNavigationDraft } from "../hooks/useNavigationDraft";
@@ -19,7 +20,8 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
   const feedback = useAddToBagFeedback();
   const addButton = useRef<HTMLButtonElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const images = ["/assets/menu-utensils.svg"];
+  const photos = [...new Set([product.imageUrl, ...product.images].filter((image): image is string => Boolean(image)))];
+  const images = photos.length ? photos : [DEFAULT_PRODUCT_IMAGE];
   const total = unitPrice(product, selections) * quantity;
   const valid = validateSelections(product, selections);
   function select(group: string, key: string, multiple: boolean) {
@@ -29,13 +31,13 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
   const exclusions = <IngredientExclusions config={product.ingredientExclusions} selected={selections.exclusions ?? []} onToggle={key => select("exclusions", key, true)} />;
   return <article className="demo-ordering demo-product-page">
     <div className="demo-product-gallery">
-      <div className={`demo-large-image${images[imageIndex] === "/assets/menu-utensils.svg" ? " is-default-image" : ""}`} onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={event => {
+      <div className={`demo-large-image${images[imageIndex] === DEFAULT_PRODUCT_IMAGE ? " is-default-image" : ""}`} onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={event => {
         const start = touchStart.current; const touch = event.changedTouches[0]; touchStart.current = null;
         if (!start || images.length < 2) return;
         const dx = touch.clientX - start.x;
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(touch.clientY - start.y)) setImageIndex(index => (index + (dx < 0 ? 1 : -1) + images.length) % images.length);
-      }}><ProductMedia key={images[imageIndex] ?? product.key} src={images[imageIndex]} emoji={product.emoji} name={product.name} /></div>
-      {images.length > 1 ? <div className="demo-thumbnails" aria-label="Produktbilder">{images.map((image, index) => <button type="button" key={image} aria-label={`Visa bild ${index + 1}`} aria-pressed={index === imageIndex} onClick={() => setImageIndex(index)}><ProductMedia src={image} emoji={product.emoji} name="" /></button>)}</div> : null}
+      }}><ProductImage key={images[imageIndex] ?? product.key} src={images[imageIndex]} alt={product.name} /></div>
+      {images.length > 1 ? <div className="demo-thumbnails" aria-label="Produktbilder">{images.map((image, index) => <button type="button" key={image} aria-label={`Visa bild ${index + 1}`} aria-pressed={index === imageIndex} onClick={() => setImageIndex(index)}><ProductImage src={image} /></button>)}</div> : null}
     </div>
     <div className="demo-product-content">
       <h1 tabIndex={-1}>{product.name}</h1>

@@ -26,7 +26,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
     const product = getDemoProduct(line.productKey)!;
     const price = unitPrice(product, line.selections);
     return {
-      id: lineKey(line), name: product.name, imageUrl: product.imageUrl, emoji: product.emoji,
+      id: lineKey(line), name: product.name, imageUrl: product.imageUrl || product.images[0], emoji: product.emoji,
       options: optionLabels(product, line.selections), quantity: line.quantity,
       unitPriceLabel: formatDemoPrice(price), lineTotalLabel: formatDemoPrice(price * line.quantity),
     };

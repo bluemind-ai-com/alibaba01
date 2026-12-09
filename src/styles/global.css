@@ -810,6 +810,7 @@ button:disabled {
   flex-shrink: 0;
   object-fit: contain;
   border-radius: var(--drawer-radius);
+  background: #fff;
 }
 
 .cart-item-details h3 {

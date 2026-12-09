@@ -55,6 +55,9 @@
 .demo-order-lines { list-style: none; padding: 0; margin: 0; }
 .demo-order-lines li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid #dfd2c3; font-size: 14px; }
 .demo-order-lines li > div { min-width: 0; overflow-wrap: anywhere; }
+.demo-order-lines .demo-order-line-details { display: flex; align-items: flex-start; gap: 12px; }
+.demo-order-line-details img { width: 56px; height: 56px; flex: 0 0 56px; object-fit: contain; border-radius: 8px; background: #fff; }
+.demo-order-line-details > div { min-width: 0; }
 .demo-order-lines li small { display: block; }
 .demo-order-lines li > strong { flex-shrink: 0; white-space: nowrap; }
 .demo-order-lines p { color: #76675b; font-size: 13px; margin: 5px 0; }
