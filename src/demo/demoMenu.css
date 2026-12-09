@@ -242,8 +242,8 @@ html:has(.demo-menu) { scroll-behavior: smooth; }
 .demo-product-sheet .demo-product-gallery { width: 100%; }
 .demo-product-sheet .demo-large-image { height: 230px; }
 .demo-product-sheet .demo-large-image img { width: 100%; height: 100%; object-fit: cover; }
-.demo-product-sheet .demo-large-image.is-default-image { background: #fff; }
-.demo-product-sheet .demo-large-image.is-default-image img { object-fit: contain; object-position: center; }
+.demo-product-sheet .demo-large-image.is-default-image { display: flex; align-items: center; justify-content: center; background: #fff; }
+.demo-product-sheet .demo-large-image.is-default-image img { width: auto; height: 75%; max-width: 75%; max-height: 75%; object-fit: contain; object-position: center; }
 .demo-product-sheet .demo-product-content { padding: 24px 20px 20px; }
 .demo-product-sheet .demo-option { padding: 12px 0; margin: 0; border: 0; border-bottom: 1px solid #dfd2c3; border-radius: 0; background: transparent; }
 .demo-product-sheet .demo-option input { order: 2; margin-left: 8px; }
