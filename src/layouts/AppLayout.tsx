@@ -223,13 +223,13 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
 
         {sideMenuHighlights.some(item => item.enabled) && <section className="side-discovery" aria-labelledby="side-discovery-title">
           <h2 id="side-discovery-title">Upptäck Alibaba</h2>
-          {sideMenuHighlights.filter(item => item.enabled).map(item => <button key={item.kind} className={`side-discovery-card side-discovery-${item.kind}`} type="button" onClick={() => { setIsMenuOpen(false); navigate(`/menu?product=${encodeURIComponent(item.productKey)}`); }}>
+          {sideMenuHighlights.filter(item => item.enabled).map(item => <button key={item.kind} className={`side-discovery-card side-discovery-${item.kind}`} type="button" onClick={() => { setIsMenuOpen(false); navigate(item.productKey ? `/menu?product=${encodeURIComponent(item.productKey)}` : "/menu"); }}>
             <span className="side-discovery-copy">
-              <span className="side-discovery-kicker">{item.kind === "favorite" ? <><Flame size={16} aria-hidden="true" /> Kundernas favorit</> : "Dagens erbjudande"}</span>
-              <strong>{item.kind === "favorite" ? item.productName : item.headline}</strong>
-              <span className="side-discovery-link">{item.kind === "favorite" ? "Visa produkt" : "Se erbjudandet"}<ChevronRight size={16} aria-hidden="true" /></span>
+              <span className="side-discovery-kicker">{item.kind === "favorite" ? <><Flame size={16} aria-hidden="true" /> {item.productKey ? "Kundernas favorit" : "Populärast idag"}</> : "Dagens erbjudande"}</span>
+              <strong>{item.kind === "favorite" && item.productName ? item.productName : item.headline}</strong>
+              <span className="side-discovery-link">{item.productKey ? item.kind === "favorite" ? "Visa produkt" : "Se erbjudandet" : "Se menyn"}<ChevronRight size={16} aria-hidden="true" /></span>
             </span>
-            <img src={item.image} alt="" />
+            {item.image && <img src={item.image} alt="" />}
           </button>)}
         </section>}
       </aside>
