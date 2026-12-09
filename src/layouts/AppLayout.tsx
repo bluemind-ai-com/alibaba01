@@ -21,6 +21,7 @@ import {
   Home,
   LogIn,
   MessageCircle,
+  UtensilsCrossed,
   X,
 } from "lucide-react";
 
@@ -223,13 +224,15 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
 
         {sideMenuHighlights.some(item => item.enabled) && <section className="side-discovery" aria-labelledby="side-discovery-title">
           <h2 id="side-discovery-title">Upptäck Alibaba</h2>
-          {sideMenuHighlights.filter(item => item.enabled).map(item => <button key={item.kind} className={`side-discovery-card side-discovery-${item.kind}`} type="button" onClick={() => { setIsMenuOpen(false); navigate(item.productKey ? `/menu?product=${encodeURIComponent(item.productKey)}` : "/menu"); }}>
+          {sideMenuHighlights.filter(item => item.enabled).map(item => <button key={item.kind} className={`side-discovery-card side-discovery-${item.kind}`} type="button" disabled={!item.productKey} onClick={() => { if (!item.productKey) return; setIsMenuOpen(false); navigate(`/menu?product=${encodeURIComponent(item.productKey)}`); }}>
             <span className="side-discovery-copy">
-              <span className="side-discovery-kicker">{item.kind === "favorite" ? <><Flame size={16} aria-hidden="true" /> {item.productKey ? "Kundernas favorit" : "Populärast idag"}</> : "Dagens erbjudande"}</span>
-              <strong>{item.kind === "favorite" && item.productName ? item.productName : item.headline}</strong>
-              <span className="side-discovery-link">{item.productKey ? item.kind === "favorite" ? "Visa produkt" : "Se erbjudandet" : "Se menyn"}<ChevronRight size={16} aria-hidden="true" /></span>
+              <span className="side-discovery-kicker">{item.kind === "favorite" ? <><Flame size={16} aria-hidden="true" /> Kundernas favorit</> : "Dagens erbjudande"}</span>
+              {item.kind === "offer" && item.discountPercent != null && <strong className="side-discovery-discount">{item.discountPercent}%</strong>}
+              <strong className="side-discovery-title">{item.kind === "favorite" && item.productName ? item.productName : item.headline}</strong>
+              {item.kind === "favorite" && item.priceLabel && <span className="side-discovery-price">{item.priceLabel}</span>}
+              {item.productKey && <span className="side-discovery-link">{item.kind === "favorite" ? "Visa produkt" : "Ta del av erbjudandet"}<ChevronRight size={16} aria-hidden="true" /></span>}
             </span>
-            {item.image && <img src={item.image} alt="" />}
+            {item.image ? <img src={item.image} alt="" /> : <span className="side-discovery-placeholder" aria-hidden="true"><UtensilsCrossed size={30} /></span>}
           </button>)}
         </section>}
       </aside>

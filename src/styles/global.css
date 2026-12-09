@@ -669,13 +669,18 @@ button:disabled {
 
 .side-discovery { display: grid; flex-shrink: 0; gap: 12px; margin-top: 20px; }
 .side-discovery h2 { margin: 0 0 2px; color: var(--drawer-accent); font-size: 14px; font-weight: 600; }
-.side-menu .side-discovery-card { display: flex; align-items: center; width: 100%; min-height: 132px; padding: 16px; overflow: hidden; border: 0; border-radius: 8px; text-align: left; background: var(--drawer-icon-background); color: var(--drawer-accent); -webkit-tap-highlight-color: transparent; transition: transform 160ms ease; }
+.side-menu .side-discovery-card { display: flex; align-items: center; width: 100%; min-height: 132px; padding: 16px; gap: 8px; overflow: hidden; border: 0; border-radius: 8px; text-align: left; background: var(--drawer-icon-background); color: var(--drawer-accent); -webkit-tap-highlight-color: transparent; transition: transform 160ms ease; }
 .side-menu .side-discovery-offer { background: var(--drawer-accent); color: #fff; }
-.side-menu .side-discovery-card:active { transform: scale(.98); }
-.side-discovery-copy { display: grid; flex: 1 1 0; min-width: 0; gap: 7px; }
+.side-menu .side-discovery-card:active:not(:disabled) { transform: scale(.98); }
+.side-menu .side-discovery-card:disabled { opacity: 1; cursor: default; }
+.side-discovery-copy { display: grid; flex: 1 1 0; min-width: 0; gap: 6px; }
 .side-discovery-kicker, .side-discovery-link { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
-.side-discovery-copy strong { font-size: 18px; line-height: 1.2; }
-.side-discovery-card img { width: 38%; max-width: 100px; height: 100px; object-fit: contain; flex-shrink: 0; }
+.side-discovery-copy .side-discovery-title { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.side-discovery-copy .side-discovery-discount { font-size: 34px; line-height: 1; color: #f0d7ac; }
+.side-discovery-offer .side-discovery-link { color: #f0d7ac; }
+.side-discovery-price { font-size: 14px; font-weight: 600; }
+.side-discovery-card img, .side-discovery-placeholder { width: 38%; max-width: 96px; height: 100px; object-fit: contain; flex-shrink: 0; }
+.side-discovery-placeholder { display: grid; place-items: center; color: currentColor; opacity: .7; }
 
 @media (prefers-reduced-motion: reduce) {
   .side-menu,
