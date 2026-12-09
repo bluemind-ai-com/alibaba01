@@ -11,9 +11,11 @@ import { shouldShowFooter } from "../footerVisibility";
 import { useDemoCart } from "../demo/DemoCartContext";
 import { demoLoginEvent, useDemoFlow } from "../demo/DemoFlowContext";
 import { useDrawerFocus } from "../hooks/useDrawerFocus";
+import { sideMenuHighlights } from "../sideMenuHighlights";
 import {
   ArrowLeft,
   ChevronRight,
+  Flame,
   ClipboardList,
   Info,
   Home,
@@ -172,6 +174,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         aria-label="Navigationsmeny"
       >
         <div className="side-menu-hero">
+          <img className="side-menu-logo" src="/assets/alibaba-logo-transparent.png" alt="Alibaba" width="60" height="60" />
           <button
             className="side-menu-close"
             type="button"
@@ -218,9 +221,17 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           </button>
         </nav>
 
-        <div className="side-menu-footer">
-          <img src="/assets/alibaba-logo-transparent.png" alt="Alibaba" width="1280" height="1280" />
-        </div>
+        {sideMenuHighlights.some(item => item.enabled) && <section className="side-discovery" aria-labelledby="side-discovery-title">
+          <h2 id="side-discovery-title">Upptäck Alibaba</h2>
+          {sideMenuHighlights.filter(item => item.enabled).map(item => <button key={item.kind} className={`side-discovery-card side-discovery-${item.kind}`} type="button" onClick={() => { setIsMenuOpen(false); navigate(`/menu?product=${encodeURIComponent(item.productKey)}`); }}>
+            <span className="side-discovery-copy">
+              <span className="side-discovery-kicker">{item.kind === "favorite" ? <><Flame size={16} aria-hidden="true" /> Kundernas favorit</> : "Dagens erbjudande"}</span>
+              <strong>{item.kind === "favorite" ? item.productName : item.headline}</strong>
+              <span className="side-discovery-link">{item.kind === "favorite" ? "Visa produkt" : "Se erbjudandet"}<ChevronRight size={16} aria-hidden="true" /></span>
+            </span>
+            <img src={item.image} alt="" />
+          </button>)}
+        </section>}
       </aside>
 
       <aside

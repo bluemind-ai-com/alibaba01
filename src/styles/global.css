@@ -586,10 +586,12 @@ button:disabled {
 
 .side-menu-hero {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   flex-shrink: 0;
   margin-bottom: 11px;
 }
+.side-menu-logo { display: block; width: 60px; height: 60px; object-fit: contain; }
 
 .side-menu .side-menu-close,
 .cart-drawer .cart-drawer-close,
@@ -665,24 +667,22 @@ button:disabled {
   background: var(--drawer-icon-background);
 }
 
-.side-menu-footer {
-  margin-top: auto;
-  padding-top: 22px;
-  flex-shrink: 0;
-}
-
-.side-menu-footer img {
-  display: block;
-  width: min(122px, 100%);
-  height: auto;
-  margin-inline: auto;
-}
+.side-discovery { display: grid; flex-shrink: 0; gap: 12px; margin-top: 20px; }
+.side-discovery h2 { margin: 0 0 2px; color: var(--drawer-accent); font-size: 14px; font-weight: 600; }
+.side-menu .side-discovery-card { display: flex; align-items: center; width: 100%; min-height: 132px; padding: 16px; overflow: hidden; border: 0; border-radius: 8px; text-align: left; background: var(--drawer-icon-background); color: var(--drawer-accent); -webkit-tap-highlight-color: transparent; transition: transform 160ms ease; }
+.side-menu .side-discovery-offer { background: var(--drawer-accent); color: #fff; }
+.side-menu .side-discovery-card:active { transform: scale(.98); }
+.side-discovery-copy { display: grid; flex: 1 1 0; min-width: 0; gap: 7px; }
+.side-discovery-kicker, .side-discovery-link { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+.side-discovery-copy strong { font-size: 18px; line-height: 1.2; }
+.side-discovery-card img { width: 38%; max-width: 100px; height: 100px; object-fit: contain; flex-shrink: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .side-menu,
   .cart-drawer,
   .side-menu-nav a,
-  .side-menu-nav button {
+  .side-menu-nav button,
+  .side-menu .side-discovery-card {
     transition: none;
   }
 }

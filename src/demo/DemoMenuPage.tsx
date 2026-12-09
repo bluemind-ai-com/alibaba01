@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom";
 import { replacePageUrl, useLocation } from "../navigation";
 import { Search, SearchX, X } from "lucide-react";
-import { demoCategories, searchDemoProducts } from "./menuData";
+import { demoCategories, getDemoProduct, searchDemoProducts } from "./menuData";
 import { DemoProductCard } from "./DemoProductCard";
 import { DemoProductPage } from "./DemoProductPage";
 import "../styles/menu.css";
@@ -55,7 +55,7 @@ function ProductSheet({ productKey, onClose, onAdded }: { productKey: string; on
 }
 
 export function DemoMenuPage() {
-  useLocation();
+  const location = useLocation();
   const query = readQuery();
   const [, refreshQuery] = useState(0);
   const [addedMessage, setAddedMessage] = useState("");
@@ -73,6 +73,15 @@ export function DemoMenuPage() {
   const searching = query.trim().length > 0;
   const matchingProducts = searching ? new Set(searchDemoProducts(query).map(product => product.key)) : null;
   const visibleCategories = demoCategories.map(category => ({ ...category, products: matchingProducts ? category.products.filter(product => matchingProducts.has(product.key)) : category.products })).filter(category => category.products.length > 0);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const requested = url.searchParams.get("product");
+    if (!requested) return;
+    url.searchParams.delete("product");
+    replacePageUrl(url);
+    if (getDemoProduct(requested)) setProductKey(requested);
+  }, [location]);
 
   useEffect(() => {
     const pointer = () => { keyboardInputRef.current = false; setSearchKeyboardFocus(false); };
