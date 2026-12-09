@@ -889,13 +889,13 @@ button:disabled {
 .auth-sheet {
   position: fixed;
   z-index: 70;
-  inset: var(--auth-sheet-top, 10dvh) 0 auto;
+  inset: auto 0 0;
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: 520px;
-  height: var(--auth-sheet-height, 90vh);
-  height: var(--auth-sheet-height, 90dvh);
+  height: 90vh;
+  height: 90dvh;
   margin-inline: auto;
   overflow: hidden;
   border-radius: 20px 20px 0 0;
@@ -965,8 +965,7 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-  scroll-padding-block: 16px;
-  margin-bottom: var(--auth-keyboard-inset, 0px);
+  scroll-padding-block: 72px 16px;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1126,6 +1125,8 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
   height: 1px;
   background: var(--drawer-border);
 }
+
+@media (min-width: 700px) { .auth-sheet { height: min(90dvh, 720px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .auth-overlay,
