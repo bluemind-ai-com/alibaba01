@@ -971,7 +971,7 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
 
 .auth-sheet .auth-sheet-back { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; background: transparent; color: var(--drawer-accent); }
 .auth-sheet-heading h2 { flex: 1; }
-.auth-flow, .recovery-pages { display: grid; overflow: hidden; }
+.auth-flow, .recovery-pages { display: grid; overflow: clip; }
 .auth-flow-login, .auth-flow-recovery, .recovery-page { grid-area: 1 / 1; min-width: 0; transition: transform 350ms ease-in-out, visibility 350ms; }
 .auth-flow-login, .auth-flow-recovery { align-self: start; }
 .auth-flow[data-recovery="false"] .auth-flow-recovery { transform: translateX(-100%); visibility: hidden; }
@@ -994,7 +994,9 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
 }
 
 .auth-tabs {
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;

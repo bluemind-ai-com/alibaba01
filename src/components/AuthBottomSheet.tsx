@@ -117,8 +117,10 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
     // Keep the sheet anchored while only its internal scrollport avoids the keyboard.
     const viewport = window.visualViewport;
     const body = sheet?.querySelector<HTMLElement>(".auth-sheet-body");
-    let baselineBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    let baselineHeight = viewport?.height ?? window.innerHeight;
     let baselineWidth = viewport?.width ?? window.innerWidth;
+    let sheetHeight = Math.min(baselineHeight * 0.9, baselineWidth >= 700 ? 720 : Infinity);
+    let sheetVisualTop = baselineHeight - sheetHeight;
     let keyboardOpen = false;
     let scrollBeforeKeyboard = 0;
     let viewportFrame = 0;
@@ -128,27 +130,31 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
       const bounds = focused.getBoundingClientRect();
       const area = body.getBoundingClientRect();
       const visibleBottom = viewport ? Math.min(area.bottom, viewport.offsetTop + viewport.height) : area.bottom;
-      const topLimit = Math.max(area.top, viewport?.offsetTop ?? area.top) + 12;
+      const tabs = sheet?.querySelector<HTMLElement>('.auth-flow[data-recovery="false"] .auth-tabs');
+      const tabsBottom = tabs?.getBoundingClientRect().bottom ?? area.top;
+      const topLimit = Math.max(area.top, tabsBottom, viewport?.offsetTop ?? area.top) + 12;
       const bottomLimit = visibleBottom - 12;
       if (bounds.bottom > bottomLimit) body.scrollTop += bounds.bottom - bottomLimit;
       else if (bounds.top < topLimit) body.scrollTop -= topLimit - bounds.top;
     }
     function fitVisibleViewport() {
       if (!viewport || !sheet || viewport.scale !== 1) return;
-      const visibleBottom = viewport.offsetTop + viewport.height;
       if (Math.abs(viewport.width - baselineWidth) > 40) {
         baselineWidth = viewport.width;
-        baselineBottom = visibleBottom;
+        baselineHeight = viewport.height;
+        sheetHeight = Math.min(baselineHeight * 0.9, baselineWidth >= 700 ? 720 : Infinity);
+        sheetVisualTop = baselineHeight - sheetHeight;
         keyboardOpen = false;
       }
-      const occlusion = Math.max(0, baselineBottom - visibleBottom);
+      const occlusion = Math.max(0, baselineHeight - viewport.height);
       const isKeyboard = occlusion > 100;
       if (!isKeyboard && !keyboardOpen) {
-        baselineBottom = visibleBottom;
-        const height = Math.min(viewport.height * 0.9, viewport.width >= 700 ? 720 : Infinity);
-        sheet.style.setProperty("--auth-sheet-height", `${height}px`);
-        sheet.style.setProperty("--auth-sheet-top", `${visibleBottom - height}px`);
+        baselineHeight = viewport.height;
+        sheetHeight = Math.min(baselineHeight * 0.9, viewport.width >= 700 ? 720 : Infinity);
+        sheetVisualTop = baselineHeight - sheetHeight;
       }
+      sheet.style.setProperty("--auth-sheet-height", `${sheetHeight}px`);
+      sheet.style.setProperty("--auth-sheet-top", `${viewport.offsetTop + sheetVisualTop}px`);
       if (isKeyboard && !keyboardOpen) scrollBeforeKeyboard = body?.scrollTop ?? 0;
       sheet.style.setProperty("--auth-keyboard-inset", `${isKeyboard ? occlusion : 0}px`);
       if (!isKeyboard && keyboardOpen && body) body.scrollTop = scrollBeforeKeyboard;
