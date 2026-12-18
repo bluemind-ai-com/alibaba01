@@ -10,12 +10,12 @@
 .app-shell:has(.account-page) .account-group { margin: 27px 0 0; }
 .account-group h2 { margin: 0 0 10px 4px; color: #6b432e; font-size: 16px; font-weight: 700; }
 .account-group-card { overflow: hidden; border-radius: 16px; background: #fff; }
-.account-group-card a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; color: #29180f; font-size: 16px; text-decoration: none; }
-.account-group-card a + a { border-top: 1px solid #f0e9e1; }
-.account-group-card a span { flex: 1; }
-.account-group-card a > svg:first-child { flex: none; color: #6b432e; }
-.account-group-card a > svg:last-child, .account-profile-card > svg { flex: none; color: #8b796b; }
-.account-group-card a:hover, .account-profile-card:hover { background: #faf7f2; }
+.account-group-card a, .account-group-card button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 16px; border: 0; background: transparent; color: #29180f; font: inherit; font-size: 16px; text-align: left; text-decoration: none; cursor: pointer; }
+.account-group-card > * + * { border-top: 1px solid #f0e9e1; }
+.account-group-card a span, .account-group-card button span { flex: 1; }
+.account-group-card a > svg:first-child, .account-group-card button > svg:first-child { flex: none; color: #6b432e; }
+.account-group-card a > svg:last-child, .account-group-card button > svg:last-child, .account-profile-card > svg { flex: none; color: #8b796b; }
+.account-group-card a:hover, .account-group-card button:hover, .account-profile-card:hover { background: #faf7f2; }
 .account-logout { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; margin-top: 28px; border: 0; border-radius: 16px; background: #fff; color: #9b3d34; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .account-logout:hover { background: #faf7f2; }
 .account-signature { margin: 20px 0 0; color: #8b796b; font-size: 12px; text-align: center; }
@@ -32,3 +32,21 @@
 .account-order-list li { display: flex; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid #d8cbbd; }
 .account-order-list li button { margin-left: auto; }
 @media (max-width: 520px) { .app-shell:has(.account-page) .account-page { width: calc(100% - 32px); } }
+.account-edit-form, .account-sheet form { display: grid; gap: 16px; }
+.account-edit-form label, .account-sheet label { display: grid; gap: 7px; color: #4a2818; font-size: 14px; font-weight: 600; }
+.account-edit-form input, .account-sheet input, .account-sheet select, .account-sheet textarea { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #d8cbbd; border-radius: 8px; background: #fff; color: #29180f; font: inherit; font-size: 16px; }
+.account-sheet textarea { resize: vertical; }
+.account-edit-form input[readonly] { background: #f5efe6; color: #6b6259; }
+.account-edit-form button, .account-sheet form button[type="submit"] { min-height: 48px; border: 0; border-radius: 8px; background: #4a2818; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.account-edit-form button:disabled, .account-sheet button:disabled { opacity: .6; cursor: wait; }
+.account-edit-form p, .account-sheet form p[role="status"] { margin: 0; color: #4a2818; }
+.account-sheet { position: fixed; inset: auto 0 0; width: min(100%, 560px); max-width: none; max-height: min(85dvh, 760px); margin: 0 auto; padding: 0; border: 0; border-radius: 16px 16px 0 0; background: #f5efe6; color: #29180f; overflow-y: auto; overscroll-behavior: contain; }
+.account-sheet[open] { animation: account-sheet-in 240ms ease-out both; }
+.account-sheet::backdrop { background: #180e0aa8; }
+.account-sheet-body { position: relative; padding: 28px 20px calc(24px + env(safe-area-inset-bottom)); }
+.account-sheet h2 { margin: 0 48px 16px 0; font-size: 23px; }
+.account-sheet-body > p { line-height: 1.5; }
+.account-sheet-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eae0d4; color: #29180f; }
+.account-sheet-customer { margin: 0; color: #6b6259; font-size: 14px; line-height: 1.5; }
+@keyframes account-sheet-in { from { transform: translateY(24px); opacity: .7; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .account-sheet[open] { animation: none; } }

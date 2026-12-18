@@ -86,7 +86,7 @@ export async function currentCustomer() {
     const response = await fetch(`${api}/my/profile`, { headers: { Authorization: `Bearer ${token}` } });
     if (response.status === 401 || response.status === 403) { clearSession(); return null; }
     if (!response.ok) return null;
-    const result = await response.json() as { profile: { email: string; display_name: string } };
+    const result = await response.json() as { profile: { email: string; display_name: string; phone: string | null } };
     return result.profile;
   } catch { return null; }
 }
@@ -98,6 +98,30 @@ export async function customerOrders() {
   const response = await fetch(`${api}/my/orders`, { headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) throw new Error("Best\u00e4llningar kunde inte h\u00e4mtas.");
   return (await response.json() as { orders: unknown[] }).orders;
+}
+
+export async function saveCustomerProfile(displayName: string, phone: string) {
+  const token = sessionToken();
+  if (!token) throw new Error("Logga in för att uppdatera din profil.");
+  const response = await fetch(`${api}/my/profile`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ displayName, phone }),
+  });
+  if (!response.ok) throw new Error("Profilen kunde inte sparas. Försök igen.");
+  return (await response.json() as { profile: { email: string; display_name: string; phone: string | null } }).profile;
+}
+
+export async function sendCustomerComplaint(category: "order" | "food" | "delivery" | "other", details: string, orderNumber?: number) {
+  const token = sessionToken();
+  if (!token) throw new Error("Logga in för att skicka ditt klagomål.");
+  const response = await fetch(`${api}/my/complaints`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ category, details, ...(orderNumber ? { orderNumber } : {}) }),
+  });
+  if (!response.ok) throw new Error(response.status === 400 ? "Kontrollera ordernumret och försök igen." : "Klagomålet kunde inte skickas. Försök igen.");
+  return (await response.json() as { complaint: { id: string } }).complaint;
 }
 
 export async function signOut() {

@@ -63,7 +63,8 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const isContactPage = currentPath === "/contact";
   const isMenuPage = currentPath === "/menu";
   const customerProtectedPath = currentPath.startsWith("/account") || currentPath === "/notifications";
-  const showFooter = shouldShowFooter(currentPath, orderingPage);
+  const showFooter = !customerEmail && shouldShowFooter(currentPath, orderingPage);
+  const activeCustomerTab = currentPath === "/cart" ? 1 : currentPath === "/notifications" ? 2 : currentPath.startsWith("/account") ? 3 : 0;
   const pageClass = (className: string, homeClass?: string) => isHomePage ? homeClass : className;
 
   useEffect(() => {
@@ -347,8 +348,12 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       <main className={pageClass("app-main")} inert={isAuthOpen}>
         <PageBoundary key={currentPath}>{!customerReady ? <div className="customer-session-loading" role="status" aria-label="Kontrollerar inloggning"><span className="customer-session-spinner" /></div> : customerProtectedPath && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : customerEmail && currentPath === "/cart" ? <CustomerCartPage /> : customerEmail && currentPath === "/notifications" ? <CustomerNotificationsPage /> : children}</PageBoundary>
       </main>
-      {customerEmail && !isAuthOpen && !isCartOpen && !isMenuOpen && !keyboardVisible && currentPath !== "/demo/checkout" ? <nav className="customer-bottom-nav" aria-label="Kundnavigation" style={{ "--active-tab": currentPath === "/cart" ? 1 : currentPath === "/notifications" ? 2 : currentPath.startsWith("/account") ? 3 : 0 } as CSSProperties}>
-        <span className="customer-nav-indicator" aria-hidden="true" />
+      {customerEmail && !isAuthOpen && !isCartOpen && !isMenuOpen && !keyboardVisible && currentPath !== "/demo/checkout" ? <nav className="customer-bottom-nav" aria-label="Kundnavigation" style={{ "--active-tab": activeCustomerTab } as CSSProperties}>
+        <span className="customer-nav-indicator" aria-hidden="true">
+          {activeCustomerTab === 0 ? <UtensilsCrossed size={21} /> : activeCustomerTab === 1 ? <TakeawayBagIcon size={21} /> : activeCustomerTab === 2 ? <Bell size={21} /> : <UserRound size={21} />}
+          <span>{["Meny", "Korg", "Notiser", "Konto"][activeCustomerTab]}</span>
+          {activeCustomerTab === 1 && bagAnimation.count > 0 ? <small className="customer-nav-count">{bagAnimation.count}</small> : null}
+        </span>
         <a href="/menu" aria-current={currentPath === "/menu" ? "page" : undefined}><UtensilsCrossed size={21} aria-hidden="true" /><span>Meny</span></a>
         <a href="/cart" aria-current={currentPath === "/cart" ? "page" : undefined}><TakeawayBagIcon size={21} /><span>Korg</span>{bagAnimation.count > 0 ? <small className="customer-nav-count">{bagAnimation.count}</small> : null}</a>
         <a href="/notifications" aria-current={currentPath === "/notifications" ? "page" : undefined}><Bell size={21} aria-hidden="true" /><span>Notiser</span></a>

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, ClipboardList, Heart, Info, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound } from "lucide-react";
-import { currentCustomer, customerOrders, signOut } from "../customerAuth";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Bell, ChevronRight, ClipboardList, Heart, Info, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
+import { currentCustomer, customerOrders, saveCustomerProfile, sendCustomerComplaint, signOut } from "../customerAuth";
 import "../styles/account.css";
 
 const sections = [
@@ -22,12 +22,29 @@ export function AccountPage({ path }: { path: string }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [sheet, setSheet] = useState<"complaint" | "about" | null>(null);
+  const sheetRef = useRef<HTMLDialogElement>(null);
+  const [draftName, setDraftName] = useState("");
+  const [draftPhone, setDraftPhone] = useState("");
+  const [profileStatus, setProfileStatus] = useState("");
+  const [complaintType, setComplaintType] = useState<"order" | "food" | "delivery" | "other">("order");
+  const [complaintOrder, setComplaintOrder] = useState("");
+  const [complaintDetails, setComplaintDetails] = useState("");
+  const [complaintStatus, setComplaintStatus] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const dialog = sheetRef.current;
+    if (sheet && dialog && !dialog.open) dialog.showModal();
+    if (!sheet && dialog?.open) dialog.close();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, [sheet]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(false);
-    const request = path === "/account/profile" || path === "/account" ? currentCustomer().then(value => { if (active) setProfile(value); })
+    const request = path === "/account/profile" || path === "/account" ? currentCustomer().then(value => { if (active) { setProfile(value); setDraftName(value?.display_name ?? ""); setDraftPhone(value?.phone ?? ""); } })
       : path === "/account/orders" || path === "/account/active-order" ? customerOrders().then(value => { if (active) setOrders(value as Order[]); })
       : Promise.resolve();
     request.catch(() => { if (active) setError(true); }).finally(() => { if (active) setLoading(false); });
@@ -60,19 +77,26 @@ export function AccountPage({ path }: { path: string }) {
         { href: "/account/security", label: "Säkerhet och integritet", icon: ShieldCheck },
       ]} />
       <AccountGroup title="Hjälp och information" rows={[
-        { href: "/contact", label: "Kontakta oss", icon: MessageCircle },
-        { href: "/about", label: "Om Alibaba", icon: Info },
+        { onClick: () => { setComplaintStatus(""); setSheet("complaint"); }, label: "Lämna ett klagomål", icon: MessageCircle },
+        { onClick: () => setSheet("about"), label: "Om Alibaba", icon: Info },
       ]} />
       <button className="account-logout" type="button" onClick={async () => { await signOut(); location.assign("/"); }}><LogOut size={21} aria-hidden="true" />Logga ut</button>
       <p className="account-signature">Powered by BlueMind</p>
     </> : null}
     {section && loading ? <p role="status">Laddar…</p> : null}
     {section && error ? <p role="alert">Uppgifterna kunde inte hämtas. Försök igen senare.</p> : null}
-    {section?.path === "/account/profile" && !loading && !error ? <dl className="account-details">
-      <div><dt>Namn</dt><dd>{profile?.display_name || "Ej angivet"}</dd></div>
-      <div><dt>E-postadress</dt><dd>{profile?.email || "Ej angiven"}</dd></div>
-      <div><dt>Telefonnummer</dt><dd>{profile?.phone || "Ej angivet"}</dd></div>
-    </dl> : null}
+    {section?.path === "/account/profile" && !loading && !error ? <form className="account-edit-form" onSubmit={async event => {
+      event.preventDefault(); setProfileStatus(""); setSubmitting(true);
+      try { const saved = await saveCustomerProfile(draftName.trim(), draftPhone.trim()); setProfile(saved); setProfileStatus("Profilen har sparats."); }
+      catch (reason) { setProfileStatus(reason instanceof Error ? reason.message : "Profilen kunde inte sparas."); }
+      finally { setSubmitting(false); }
+    }}>
+      <label>Namn<input name="displayName" autoComplete="name" required maxLength={100} value={draftName} onChange={event => setDraftName(event.target.value)} /></label>
+      <label>E-postadress<input type="email" value={profile?.email ?? ""} readOnly /></label>
+      <label>Telefonnummer<input name="phone" type="tel" autoComplete="tel" inputMode="tel" minLength={6} maxLength={30} pattern="[+0-9 ()-]*" value={draftPhone} onChange={event => setDraftPhone(event.target.value)} /></label>
+      <button type="submit" disabled={submitting}>{submitting ? "Sparar…" : "Spara ändringar"}</button>
+      {profileStatus ? <p role="status">{profileStatus}</p> : null}
+    </form> : null}
     {section?.path === "/account/orders" && !loading && !error ? previousOrders.length ? <ul className="account-order-list">
       {previousOrders.map(order => <li key={order.id}><span>#{order.order_number}</span><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span><button type="button" disabled title="Tillgängligt när beställningsfunktionen är klar">Beställ igen</button></li>)}
     </ul> : <p>Du har inga tidigare beställningar.</p> : null}
@@ -81,18 +105,41 @@ export function AccountPage({ path }: { path: string }) {
     {section?.path === "/account/favorites" && !loading ? <p>Du har inga favoriter än.</p> : null}
     {section?.path === "/account/notifications" ? <p>Aviseringsinställningar är inte tillgängliga ännu.</p> : null}
     {section?.path === "/account/security" ? <p>Kontakta oss om du behöver hjälp med säkerhet eller integritet för ditt konto.</p> : null}
+    <dialog className="account-sheet" ref={sheetRef} onClose={() => setSheet(null)} onClick={event => { if (event.target === sheetRef.current) setSheet(null); }}>
+      <div className="account-sheet-body">
+        <button className="account-sheet-close" type="button" aria-label="Stäng" onClick={() => setSheet(null)}><X size={22} /></button>
+        {sheet === "about" ? <><h2>Om Alibaba</h2><p>Alibaba är en restaurang som började sin resa 2017. Vi serverar shawarma och nylagade rätter, och fortsätter att utvecklas med våra gäster.</p></> : null}
+        {sheet === "complaint" ? <form onSubmit={async event => {
+          event.preventDefault(); setComplaintStatus(""); setSubmitting(true);
+          try {
+            await sendCustomerComplaint(complaintType, complaintDetails.trim(), complaintOrder ? Number(complaintOrder) : undefined);
+            setComplaintDetails(""); setComplaintOrder(""); setComplaintStatus("Ditt klagomål har skickats.");
+          } catch (reason) { setComplaintStatus(reason instanceof Error ? reason.message : "Klagomålet kunde inte skickas."); }
+          finally { setSubmitting(false); }
+        }}>
+          <h2>Lämna ett klagomål</h2>
+          <p className="account-sheet-customer">{profile?.display_name}<br />{profile?.email}</p>
+          <label>Typ av problem<select value={complaintType} onChange={event => setComplaintType(event.target.value as typeof complaintType)}><option value="order">Beställning</option><option value="food">Mat</option><option value="delivery">Leverans</option><option value="other">Annat</option></select></label>
+          <label>Ordernummer (valfritt)<input type="number" min="1" inputMode="numeric" value={complaintOrder} onChange={event => setComplaintOrder(event.target.value)} /></label>
+          <label>Beskriv problemet<textarea required minLength={10} maxLength={2000} rows={5} value={complaintDetails} onChange={event => setComplaintDetails(event.target.value)} /></label>
+          <button type="submit" disabled={submitting}>{submitting ? "Skickar…" : "Skicka"}</button>
+          {complaintStatus ? <p role="status">{complaintStatus}</p> : null}
+        </form> : null}
+      </div>
+    </dialog>
   </section>;
 }
 
-type AccountRow = { href: string; label: string; icon: typeof Package };
+type AccountRow = { href?: string; onClick?: () => void; label: string; icon: typeof Package };
 
 function AccountGroup({ title, rows }: { title: string; rows: AccountRow[] }) {
   return <section className="account-group" aria-label={title}>
     <h2>{title}</h2>
     <nav className="account-group-card" aria-label={title}>
-      {rows.map(({ href, label, icon: Icon }) => <a href={href} key={href}>
-        <Icon size={21} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span><ChevronRight size={18} aria-hidden="true" />
-      </a>)}
+      {rows.map(({ href, onClick, label, icon: Icon }) => {
+        const content = <><Icon size={21} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span><ChevronRight size={18} aria-hidden="true" /></>;
+        return href ? <a href={href} key={label}>{content}</a> : <button type="button" onClick={onClick} key={label}>{content}</button>;
+      })}
     </nav>
   </section>;
 }

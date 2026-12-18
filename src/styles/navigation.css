@@ -18,10 +18,11 @@ footer { view-transition-name: page-footer; }
 :root[data-customer-nav-direction="forward"] ::view-transition-new(page-content) { animation: customer-page-from-right 240ms ease both; }
 :root[data-customer-nav-direction="backward"] ::view-transition-old(page-content) { animation: customer-page-right 240ms ease both; }
 :root[data-customer-nav-direction="backward"] ::view-transition-new(page-content) { animation: customer-page-from-left 240ms ease both; }
-@keyframes customer-page-left { to { opacity: 0; transform: translateX(-24vw); } }
-@keyframes customer-page-from-right { from { opacity: 0; transform: translateX(24vw); } }
-@keyframes customer-page-right { to { opacity: 0; transform: translateX(24vw); } }
-@keyframes customer-page-from-left { from { opacity: 0; transform: translateX(-24vw); } }
+@keyframes customer-page-left { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes customer-page-from-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes customer-page-right { to { opacity: 0; transform: translateX(24px); } }
+@keyframes customer-page-from-left { from { opacity: 0; transform: translateX(-24px); } }
+main :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 /* Avoid a second entrance on the existing ordering page container. */
 main > .demo-ordering,
 main .demo-menu .demo-product-card { animation: none; }
