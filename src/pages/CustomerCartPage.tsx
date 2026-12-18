@@ -1,0 +1,36 @@
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { ProductImage } from "../components/ProductImage";
+import { useDemoCart } from "../demo/DemoCartContext";
+
+export function CustomerCartPage() {
+  const cart = useDemoCart();
+  const items = cart?.items ?? [];
+
+  return <section className="customer-tab-page customer-cart-page">
+    <h1>Varukorg</h1>
+    {items.length === 0 ? <div className="customer-tab-empty">
+      <p>Din varukorg är tom.</p>
+      <a href="/menu">Till menyn</a>
+    </div> : <>
+      <ul className="customer-cart-items" aria-label="Varor i varukorgen">
+        {items.map(item => <li key={item.id}>
+          <ProductImage src={item.imageUrl} className="product-image" />
+          <div className="customer-cart-copy">
+            <strong>{item.name}</strong>
+            {item.options.length ? <span>{item.options.join(", ")}</span> : null}
+            <span>{item.unitPriceLabel} / st</span>
+            <div className="customer-cart-controls" role="group" aria-label={`Antal ${item.name}`}>
+              <button type="button" aria-label={`Minska antal ${item.name}`} disabled={item.quantity <= 1} onClick={() => cart?.changeQuantity(item.id, item.quantity - 1)}><Minus size={18} /></button>
+              <output aria-label="Antal">{item.quantity}</output>
+              <button type="button" aria-label={`Öka antal ${item.name}`} disabled={item.quantity >= 20} onClick={() => cart?.changeQuantity(item.id, item.quantity + 1)}><Plus size={18} /></button>
+              <button type="button" className="customer-cart-remove" aria-label={`Ta bort ${item.name}`} onClick={() => cart?.remove(item.id)}><Trash2 size={18} /></button>
+            </div>
+          </div>
+          <strong className="customer-cart-price">{item.lineTotalLabel}</strong>
+        </li>)}
+      </ul>
+      <div className="customer-cart-total"><span>Delsumma</span><strong>{cart?.totalLabel}</strong></div>
+      <div className="customer-cart-total"><span>Totalt</span><strong>{cart?.totalLabel}</strong></div>
+    </>}
+  </section>;
+}

@@ -15,7 +15,7 @@ function ensureEntryKey() {
 
 export function isInternalRoute(url: URL) {
   return url.origin === location.origin && (
-    ["/", "/menu", "/about", "/contact", "/cart", "/account", "/account/profile", "/account/orders", "/account/active-order", "/account/addresses", "/account/favorites"].includes(url.pathname)
+    ["/", "/menu", "/about", "/contact", "/cart", "/notifications", "/account", "/account/profile", "/account/orders", "/account/active-order", "/account/addresses", "/account/favorites", "/account/notifications", "/account/security"].includes(url.pathname)
     || (__DEMO_MENU__ && /^\/(menu\/product|demo\/order)\/[^/]+$/.test(url.pathname))
     || (__DEMO_MENU__ && url.pathname === "/demo/checkout")
   );
@@ -61,6 +61,12 @@ function renderNavigation(change: () => void, destinationPath = location.pathnam
   const currentRevision = ++revision;
   transition?.skipTransition();
   fallbackAnimation?.cancel();
+  const tabIndex = (path: string) => path === "/menu" ? 0 : path === "/cart" ? 1 : path === "/notifications" ? 2 : path.startsWith("/account") ? 3 : -1;
+  const from = tabIndex(new URL(renderedLocation).pathname);
+  const to = tabIndex(destinationPath);
+  const tabDirection = document.querySelector(".customer-bottom-nav") && from >= 0 && to >= 0 && from !== to
+    ? to > from ? "forward" : "backward" : "";
+  document.documentElement.dataset.customerNavDirection = tabDirection;
   const update = () => {
     if (currentRevision !== revision) return;
     flushSync(() => {
@@ -91,8 +97,8 @@ function renderNavigation(change: () => void, destinationPath = location.pathnam
   } else {
     update();
     if (!reduced) fallbackAnimation = document.querySelector("main")?.animate(
-      [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 250, easing: "ease-out" },
+      [{ opacity: 0, transform: tabDirection ? `translateX(${tabDirection === "forward" ? 24 : -24}px)` : "translateY(10px)" }, { opacity: 1, transform: "translate(0)" }],
+      { duration: 240, easing: "ease-out" },
     );
   }
 }
