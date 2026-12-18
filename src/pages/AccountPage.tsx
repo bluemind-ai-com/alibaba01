@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, ClipboardList, Heart, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
-import { currentCustomer, customerOrders, saveCustomerProfile, sendCustomerComplaint, signOut } from "../customerAuth";
+import { ArrowLeft, Bell, Camera, ChevronRight, ClipboardList, Heart, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
+import { currentCustomer, customerAvatar, customerOrders, removeCustomerAvatar, saveCustomerProfile, sendCustomerComplaint, signOut, uploadCustomerAvatar } from "../customerAuth";
 import "../styles/account.css";
 
 const sections = [
@@ -19,6 +19,9 @@ type Order = { id: string; order_number: number; status: string; total_ore: numb
 export function AccountPage({ path }: { path: string }) {
   const section = sections.find(item => item.path === path);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarRevision, setAvatarRevision] = useState(0);
+  const imageInput = useRef<HTMLInputElement>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -61,6 +64,14 @@ export function AccountPage({ path }: { path: string }) {
     return () => { active = false; };
   }, [path]);
 
+  useEffect(() => {
+    if (!profile?.has_avatar) { setAvatarUrl(null); return; }
+    let active = true;
+    let objectUrl: string | null = null;
+    customerAvatar().then(url => { objectUrl = url; if (active) setAvatarUrl(url); else if (url) URL.revokeObjectURL(url); });
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [profile?.has_avatar, avatarRevision]);
+
   if (path !== "/account" && !section) return <section className="account-page"><h1>Sidan finns inte</h1><a href="/account">Till Mitt konto</a></section>;
 
   const activeOrder = orders.find(order => ["new", "preparing", "ready", "dispatched"].includes(order.status));
@@ -71,7 +82,7 @@ export function AccountPage({ path }: { path: string }) {
     <h1>{section?.title ?? "Mitt konto"}</h1>
     {!section ? <>
       <a className="account-profile-card" href="/account/profile">
-        <span className="account-avatar" aria-hidden="true">{profile?.display_name?.trim().charAt(0).toLocaleUpperCase("sv-SE") || <UserRound size={25} />}</span>
+        <span className="account-avatar" aria-hidden="true"><Avatar profile={profile} imageUrl={avatarUrl} /></span>
         <span className="account-profile-copy"><strong>{loading ? "Laddar…" : profile?.display_name || profile?.email || "Min profil"}</strong><span>Visa och redigera profil</span></span>
         <ChevronRight size={19} aria-hidden="true" />
       </a>
@@ -94,9 +105,28 @@ export function AccountPage({ path }: { path: string }) {
     </> : null}
     {section && loading ? <p role="status">Laddar…</p> : null}
     {section && error ? <p role="alert">Uppgifterna kunde inte hämtas. Försök igen senare.</p> : null}
-    {section?.path === "/account/profile" && !loading && !error ? <form className="account-edit-form" onSubmit={async event => {
+    {section?.path === "/account/profile" && !loading && !error ? <>
+      <div className="account-profile-image">
+        <div className="account-profile-image-frame"><Avatar profile={profile} imageUrl={avatarUrl} /><button type="button" className="account-camera" aria-label="Ändra profilbild" onClick={() => imageInput.current?.click()}><Camera size={19} aria-hidden="true" /></button></div>
+        <input ref={imageInput} className="account-image-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={async event => {
+          const file = event.target.files?.[0]; event.target.value = "";
+          if (!file) return;
+          setProfileStatus(""); setSubmitting(true);
+          try { await uploadCustomerAvatar(file); setProfile(value => value ? { ...value, has_avatar: true } : value); setAvatarRevision(value => value + 1); setProfileStatus("Dina ändringar har sparats."); }
+          catch (reason) { setProfileStatus(reason instanceof Error ? reason.message : "Profilbilden kunde inte sparas."); }
+          finally { setSubmitting(false); }
+        }} />
+        <button type="button" className="account-image-change" onClick={() => imageInput.current?.click()} disabled={submitting}>Ändra profilbild</button>
+        {profile?.has_avatar ? <button type="button" className="account-image-remove" disabled={submitting} onClick={async () => {
+          setProfileStatus(""); setSubmitting(true);
+          try { await removeCustomerAvatar(); setProfile(value => value ? { ...value, has_avatar: false } : value); setProfileStatus("Dina ändringar har sparats."); }
+          catch (reason) { setProfileStatus(reason instanceof Error ? reason.message : "Profilbilden kunde inte tas bort."); }
+          finally { setSubmitting(false); }
+        }}>Ta bort bild</button> : null}
+      </div>
+      <form className="account-edit-form" onSubmit={async event => {
       event.preventDefault(); setProfileStatus(""); setSubmitting(true);
-      try { const saved = await saveCustomerProfile(draftName.trim(), draftPhone.trim()); setProfile(saved); setProfileStatus("Profilen har sparats."); }
+      try { const saved = await saveCustomerProfile(draftName.trim(), draftPhone.trim()); setProfile(value => value ? { ...value, ...saved } : saved); setProfileStatus("Dina ändringar har sparats."); }
       catch (reason) { setProfileStatus(reason instanceof Error ? reason.message : "Profilen kunde inte sparas."); }
       finally { setSubmitting(false); }
     }}>
@@ -104,8 +134,8 @@ export function AccountPage({ path }: { path: string }) {
       <label>E-postadress<input type="email" value={profile?.email ?? ""} readOnly /></label>
       <label>Telefonnummer<input name="phone" type="tel" autoComplete="tel" inputMode="tel" minLength={6} maxLength={30} pattern="[+0-9 ()-]*" value={draftPhone} onChange={event => setDraftPhone(event.target.value)} /></label>
       <button type="submit" disabled={submitting}>{submitting ? "Sparar…" : "Spara ändringar"}</button>
-      {profileStatus ? <p role="status">{profileStatus}</p> : null}
-    </form> : null}
+      {profileStatus ? <p className="account-save-status" role="status">{profileStatus}</p> : null}
+    </form></> : null}
     {section?.path === "/account/orders" && !loading && !error ? previousOrders.length ? <ul className="account-order-list">
       {previousOrders.map(order => <li key={order.id}><span>#{order.order_number}</span><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span><button type="button" disabled title="Tillgängligt när beställningsfunktionen är klar">Beställ igen</button></li>)}
     </ul> : <p>Du har inga tidigare beställningar.</p> : null}
@@ -148,6 +178,12 @@ export function AccountPage({ path }: { path: string }) {
 }
 
 type AccountRow = { href?: string; onClick?: () => void; label: string; icon: typeof Package };
+
+function Avatar({ profile, imageUrl }: { profile: Profile | null; imageUrl: string | null }) {
+  const initial = profile?.display_name?.trim().charAt(0).toLocaleUpperCase("sv-SE") || <UserRound size={25} />;
+  const src = imageUrl || (!profile?.has_avatar ? profile?.google_picture_url : null);
+  return <>{initial}{src ? <img src={src} alt="" onError={event => { event.currentTarget.style.display = "none"; }} /> : null}</>;
+}
 
 function AccountGroup({ title, rows }: { title: string; rows: AccountRow[] }) {
   return <section className="account-group" aria-label={title}>

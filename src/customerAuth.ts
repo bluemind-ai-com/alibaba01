@@ -10,6 +10,8 @@ export function isCustomerPreview() {
 
 export const loginError = "Inloggningen misslyckades. F\u00f6rs\u00f6k igen.";
 
+export type CustomerProfile = { email: string; display_name: string; phone: string | null; has_avatar?: boolean; google_picture_url?: string | null };
+
 type Session = { token: string; user: { role: string; email: string } };
 
 type StoredSession = { token: string; expiresAt: number };
@@ -86,7 +88,7 @@ export async function currentCustomer() {
     const response = await fetch(`${api}/my/profile`, { headers: { Authorization: `Bearer ${token}` } });
     if (response.status === 401 || response.status === 403) { clearSession(); return null; }
     if (!response.ok) return null;
-    const result = await response.json() as { profile: { email: string; display_name: string; phone: string | null } };
+    const result = await response.json() as { profile: CustomerProfile };
     return result.profile;
   } catch { return null; }
 }
@@ -110,6 +112,33 @@ export async function saveCustomerProfile(displayName: string, phone: string) {
   });
   if (!response.ok) throw new Error("Profilen kunde inte sparas. Försök igen.");
   return (await response.json() as { profile: { email: string; display_name: string; phone: string | null } }).profile;
+}
+
+export async function customerAvatar() {
+  const token = sessionToken();
+  if (!token) return null;
+  const response = await fetch(`${api}/my/profile/avatar`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) return null;
+  return URL.createObjectURL(await response.blob());
+}
+
+export async function uploadCustomerAvatar(file: File) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024 || file.size === 0) {
+    throw new Error("Välj en JPG-, PNG- eller WebP-bild på högst 2 MB.");
+  }
+  const token = sessionToken();
+  if (!token) throw new Error("Logga in för att ändra profilbild.");
+  const body = new FormData();
+  body.append("image", file);
+  const response = await fetch(`${api}/my/profile/avatar`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
+  if (!response.ok) throw new Error("Profilbilden kunde inte sparas. Försök igen.");
+}
+
+export async function removeCustomerAvatar() {
+  const token = sessionToken();
+  if (!token) throw new Error("Logga in för att ändra profilbild.");
+  const response = await fetch(`${api}/my/profile/avatar/remove`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new Error("Profilbilden kunde inte tas bort. Försök igen.");
 }
 
 export async function sendCustomerComplaint(category: "complaint" | "suggestion" | "praise" | "other", details: string, orderNumber?: number) {

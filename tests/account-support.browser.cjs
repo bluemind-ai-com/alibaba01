@@ -10,7 +10,7 @@ const token = 'a'.repeat(64);
     for (const width of [320, 390, 430, 768]) {
       const context = await browser.newContext({ viewport: { width, height: 844 }, storageState: { cookies: [], origins: [{ origin: base, localStorage: [{ name: 'alibaba-restaurant-session', value: JSON.stringify({ token, expiresAt: Date.now() + 600_000 }) }] }] } });
       const page = await context.newPage();
-      let profile = { email: 'customer@test.invalid', display_name: 'Customer', phone: null };
+      let profile = { email: 'customer@test.invalid', display_name: 'Customer', phone: null, has_avatar: false, google_picture_url: null };
       let failComplaint = true;
       await page.route(`${api}**`, route => {
         const request = route.request();
@@ -21,6 +21,11 @@ const token = 'a'.repeat(64);
           }
           return route.fulfill({ json: { profile } });
         }
+        if (request.url().endsWith('/my/profile/avatar')) {
+          if (request.method() === 'POST') { profile.has_avatar = true; return route.fulfill({ status: 201, json: { has_avatar: true } }); }
+          return route.fulfill({ status: 200, contentType: 'image/webp', body: Buffer.from('UklGRgAAAABXRUJQVlA4IAAAAAA=', 'base64') });
+        }
+        if (request.url().endsWith('/my/profile/avatar/remove')) { profile.has_avatar = false; return route.fulfill({ json: { has_avatar: false } }); }
         if (request.url().endsWith('/my/complaints')) {
           if (failComplaint) { failComplaint = false; return route.fulfill({ status: 500, json: { error: 'Internal error' } }); }
           return route.fulfill({ status: 201, json: { complaint: { id: '00000000-0000-4000-8000-000000000001' } } });
@@ -56,10 +61,17 @@ const token = 'a'.repeat(64);
       await page.getByRole('button', { name: 'Stäng' }).click();
       await page.locator('a[href="/account/profile"]').first().click();
       await page.waitForURL('**/account/profile');
+      assert.equal(await page.locator('.account-profile-image-frame').evaluate(el => Math.round(el.getBoundingClientRect().width)), 100);
+      await page.locator('.account-image-input').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from('image') });
+      await page.getByText('Dina ändringar har sparats.').waitFor();
+      assert.equal(profile.has_avatar, true);
+      await page.reload();
+      await page.getByRole('button', { name: 'Ta bort bild' }).click();
+      assert.equal(profile.has_avatar, false);
       await page.locator('input[name="displayName"]').fill('New Customer');
       await page.locator('input[name="phone"]').fill('070 123 4567');
       await page.getByRole('button', { name: 'Spara ändringar' }).click();
-      await page.getByText('Profilen har sparats.').waitFor();
+      await page.getByText('Dina ändringar har sparats.').waitFor();
       await page.reload();
       assert.equal(await page.locator('input[name="displayName"]').inputValue(), 'New Customer');
       assert.equal(await page.locator('input[name="phone"]').inputValue(), '070 123 4567');

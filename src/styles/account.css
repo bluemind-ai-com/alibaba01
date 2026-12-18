@@ -4,6 +4,8 @@
 .account-page > h1 { margin: 0 0 20px; font-size: 28px; line-height: 1.2; }
 .account-profile-card { display: flex; align-items: center; gap: 14px; min-height: 88px; padding: 16px; border-radius: 16px; background: #fff; color: inherit; text-decoration: none; }
 .account-avatar { display: grid; place-items: center; flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; background: #eae0d4; color: #4a2818; font-size: 23px; font-weight: 700; }
+.account-avatar, .account-profile-image-frame { position: relative; overflow: hidden; }
+.account-avatar img, .account-profile-image-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .account-profile-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
 .account-profile-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
 .account-profile-copy span { color: #6b6259; font-size: 14px; }
@@ -21,7 +23,17 @@
 .account-signature { margin: 20px 0 0; color: #8b796b; font-size: 12px; text-align: center; }
 .account-signature a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .account-back { display: inline-flex; align-items: center; gap: 8px; color: #6b432e; text-decoration: none; }
+.account-page:has(.account-back) { padding-top: max(8px, env(safe-area-inset-top)); }
+.account-back + h1 { margin-top: 24px; }
 .account-back:hover { text-decoration: underline; }
+.account-profile-image { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 4px 0 26px; }
+.account-profile-image-frame { display: grid; place-items: center; width: 100px; height: 100px; border-radius: 50%; background: #eae0d4; color: #4a2818; font-size: 38px; font-weight: 700; overflow: visible; }
+.account-profile-image-frame img { border-radius: 50%; }
+.account-camera { position: absolute; right: 0; bottom: 0; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid #f5efe6; border-radius: 50%; background: #4a2818; color: #fff; cursor: pointer; }
+.account-image-input { display: none; }
+.account-image-change, .account-image-remove { min-height: 36px; border: 0; background: transparent; color: #6b432e; font: inherit; font-weight: 700; cursor: pointer; }
+.account-image-remove { color: #9b3d34; }
+.account-save-status { padding: 10px 14px; border-radius: 8px; background: #eae0d4; }
 .account-links { display: grid; gap: 0; border-top: 1px solid #d8cbbd; }
 .account-links a, .account-links button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 58px; padding: 12px 4px; border: 0; border-bottom: 1px solid #d8cbbd; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .account-links a:hover, .account-links button:hover { color: #6b432e; }
