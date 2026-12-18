@@ -1110,6 +1110,7 @@ html:has(.auth-sheet.is-open), body:has(.auth-sheet.is-open) { background: #f5ef
 .auth-google:disabled {
   opacity: 1;
 }
+.auth-google-slot { display: flex; justify-content: center; min-height: 44px; width: 100%; }
 
 .auth-sheet .auth-bankid { margin-top: 10px; padding-block: 5px; }
 .auth-bankid img { display: block; width: auto; height: 34px; }

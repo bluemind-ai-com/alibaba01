@@ -20,6 +20,24 @@ async function authenticate(path: string, body: object) {
 export const signIn = (email: string, password: string) => authenticate("/auth/login", { email, password });
 export const register = (email: string, password: string, displayName: string) => authenticate("/auth/register", { email, password, displayName });
 
+export async function googleChallenge(): Promise<string> {
+  const response = await fetch(`${api}/auth/google/challenge`, { method: "POST" });
+  if (!response.ok) throw new Error("Google-inloggning är inte tillgänglig just nu.");
+  return (await response.json() as { nonce: string }).nonce;
+}
+
+export async function signInWithGoogle(credential: string) {
+  const response = await fetch(`${api}/auth/google`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    throw new Error(result.error === "Ett konto med denna e-postadress finns redan. Logga in med din tidigare metod." ? result.error : "Google-inloggningen misslyckades. Försök igen.");
+  }
+  const result = await response.json() as Session;
+  if (result.user.role !== "customer") throw new Error("Google-inloggningen misslyckades. Försök igen.");
+  sessionStorage.setItem(key, result.token);
+  return result.user;
+}
+
 export async function currentCustomer() {
   const token = sessionStorage.getItem(key);
   if (!token) return null;

@@ -4,7 +4,7 @@ import { navigate, restorePagePosition, useLocation } from "../navigation";
 import { PageBoundary } from "../components/PageBoundary";
 import { CartDrawerContent } from "../components/CartDrawerContent";
 import { AuthBottomSheet } from "../components/AuthBottomSheet";
-import { currentCustomer, register, signIn, signOut } from "../customerAuth";
+import { currentCustomer, googleChallenge, register, signIn, signInWithGoogle, signOut } from "../customerAuth";
 import { BagAnimationContext, useBagAnimation } from "../components/BagAnimation";
 import { TakeawayBagIcon } from "../components/TakeawayBagIcon";
 import { Footer } from "../components/Footer";
@@ -301,6 +301,12 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           } catch { return { ok: false, reason: mode === "login" ? "invalid_credentials" : "error" }; }
         }}
         onAuthenticated={closeAuth}
+        onGoogleChallenge={googleChallenge}
+        onGoogleAuthenticate={async credential => {
+          const user = await signInWithGoogle(credential);
+          setCustomerEmail(user.email);
+          closeAuth();
+        }}
         onDemoContinue={demoFlow ? () => {
           demoFlow.continueDemo();
           closeAuth();

@@ -1,7 +1,8 @@
 node_modules
 dist
-.env
-.env.local
+.env*
+.local-secrets/
+Alibaba-auth-credentials*.json
 npm-debug.log*
 
 .vercel

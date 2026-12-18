@@ -3,6 +3,28 @@ import { ArrowLeft, Check, Eye, EyeOff, LoaderCircle, X } from "lucide-react";
 import { PasswordRecovery } from "./PasswordRecovery";
 
 type AuthMode = "login" | "signup";
+type GoogleApi = { accounts: { id: {
+  initialize: (options: { client_id: string; nonce: string; ux_mode: "popup"; callback: (response: { credential?: string }) => void }) => void;
+  renderButton: (element: HTMLElement, options: { type: "standard"; theme: "outline"; size: "large"; text: "continue_with"; width: number; locale: "sv" }) => void;
+} } };
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+let googleScript: Promise<GoogleApi> | undefined;
+function loadGoogle(): Promise<GoogleApi> {
+  if (!googleScript) googleScript = new Promise<GoogleApi>((resolve, reject) => {
+    const existing = (window as Window & { google?: GoogleApi }).google;
+    if (existing) { resolve(existing); return; }
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client?hl=sv";
+    script.async = true;
+    script.onload = () => {
+      const api = (window as Window & { google?: GoogleApi }).google;
+      if (api) resolve(api); else reject(new Error("Google Identity Services unavailable"));
+    };
+    script.onerror = () => reject(new Error("Google Identity Services unavailable"));
+    document.head.appendChild(script);
+  }).catch(error => { googleScript = undefined; throw error; });
+  return googleScript;
+}
 type AuthResult = { ok: true } | { ok: false; reason: "invalid_credentials" | "unavailable" | "error" };
 
 type AuthBottomSheetProps = {
@@ -14,10 +36,15 @@ type AuthBottomSheetProps = {
   onDemoContinue?: () => void;
   onAuthenticate?: (mode: AuthMode, fields: FormData) => Promise<AuthResult>;
   onAuthenticated?: (mode: AuthMode) => void;
+  onGoogleChallenge?: () => Promise<string>;
+  onGoogleAuthenticate?: (credential: string) => Promise<void>;
 };
 
-export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFocusRef, onAuthenticate, onAuthenticated }: AuthBottomSheetProps) {
+export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFocusRef, onAuthenticate, onAuthenticated, onGoogleChallenge, onGoogleAuthenticate }: AuthBottomSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
+  const googleButtonRef = useRef<HTMLDivElement>(null);
+  const googleHandlers = useRef({ onGoogleChallenge, onGoogleAuthenticate });
+  googleHandlers.current = { onGoogleChallenge, onGoogleAuthenticate };
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -41,6 +68,24 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
   }, [isOpen, mode]);
 
   useEffect(() => { if (!isOpen) { setRecovery(false); setRecoveryStage("email"); } }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || recovery || !googleClientId) return;
+    let active = true;
+    void Promise.all([loadGoogle(), googleHandlers.current.onGoogleChallenge?.()]).then(([google, nonce]) => {
+      if (!active || !nonce || !googleButtonRef.current) return;
+      google.accounts.id.initialize({ client_id: googleClientId, nonce, ux_mode: "popup", callback: response => {
+        if (!active || !response.credential) return;
+        setAuthError("");
+        void googleHandlers.current.onGoogleAuthenticate?.(response.credential).catch(error => {
+          if (active) setAuthError(error instanceof Error ? error.message : "Google-inloggningen misslyckades. Försök igen.");
+        });
+      } });
+      googleButtonRef.current.replaceChildren();
+      google.accounts.id.renderButton(googleButtonRef.current, { type: "standard", theme: "outline", size: "large", text: "continue_with", width: 320, locale: "sv" });
+    }).catch(() => { if (active) setAuthError("Google-inloggning är inte tillgänglig just nu."); });
+    return () => { active = false; googleButtonRef.current?.replaceChildren(); };
+  }, [isOpen, recovery]);
 
   function returnToLogin(clearPasswords = false) {
     setRecovery(false);
@@ -240,10 +285,7 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
               {authError ? <p className="auth-submit-error" role="alert">{authError}</p> : null}
             </form>
             <div className="auth-separator"><span>eller</span></div>
-            {/* No Google authentication handler exists in this UI prototype yet. */}
-            <button className="auth-google" type="button" disabled title="Google-inloggning är inte tillgänglig ännu">
-              <img src="/assets/google-mark.svg" alt="" width="20" height="20" />Fortsätt med Google
-            </button>
+            {googleClientId ? <div className="auth-google-slot" ref={googleButtonRef} aria-label="Fortsätt med Google" /> : <button className="auth-google" type="button" disabled title="Google-inloggning är inte tillgänglig ännu"><img src="/assets/google-mark.svg" alt="" width="20" height="20" />Fortsätt med Google</button>}
             <button className="auth-google auth-bankid" type="button" disabled aria-label="Fortsätt med BankID" aria-describedby="auth-bankid-soon">
               <span>Fortsätt med</span><img src="/assets/bankid-logo.svg" alt="" />
             </button>
