@@ -1,0 +1,21 @@
+.customer-header { justify-content: flex-end; gap: 1px; }
+.customer-header .home-header-brand { position: static; transform: none; margin-right: auto; max-width: none; font-size: 20px; }
+.customer-header .header-action, .customer-header-actions .header-action { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 44px; padding: 0; border: 0; background: transparent; color: #fff; }
+.customer-header-actions { position: relative; }
+.customer-notifications { position: absolute; top: 50px; right: -80px; z-index: 31; width: 210px; padding: 16px; border: 1px solid #d8cbbd; border-radius: 6px; background: #fff; color: #29180f; box-shadow: 0 8px 22px #29180f1c; text-align: center; }
+.customer-welcome { display: grid; gap: 4px; max-width: 1040px; margin: 0 auto; padding: 26px 20px 4px; color: #29180f; }
+.customer-welcome strong { font-family: "Cormorant Garamond", Georgia, serif; font-size: 31px; font-weight: 600; }
+.customer-welcome span { font-size: 16px; }
+.customer-welcome small { color: #79513b; }
+.customer-bottom-nav { display: none; }
+@media (max-width: 700px) {
+  .customer-header .home-header-brand { font-size: 17px; white-space: normal; }
+  .customer-header .header-action, .customer-header-actions .header-action { flex-basis: 39px; width: 39px; }
+  .customer-bottom-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 29; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid #d8cbbd; background: #f5efe6; }
+  .customer-bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; color: #594334; font-size: 11px; font-weight: 600; text-align: center; text-decoration: none; }
+  .customer-bottom-nav a[aria-current="page"] { color: #29180f; }
+  .customer-bottom-nav a[aria-current="page"] span { text-decoration: underline; text-underline-offset: 4px; }
+  .app-shell:has(.customer-bottom-nav) > .app-main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .app-shell:has(.customer-bottom-nav) > footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .customer-notifications { right: -80px; }
+}

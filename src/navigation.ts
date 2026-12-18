@@ -15,7 +15,7 @@ function ensureEntryKey() {
 
 export function isInternalRoute(url: URL) {
   return url.origin === location.origin && (
-    ["/", "/menu", "/about", "/contact", "/cart"].includes(url.pathname)
+    ["/", "/menu", "/about", "/contact", "/cart", "/account", "/account/profile", "/account/orders", "/account/active-order", "/account/addresses", "/account/favorites"].includes(url.pathname)
     || (__DEMO_MENU__ && /^\/(menu\/product|demo\/order)\/[^/]+$/.test(url.pathname))
     || (__DEMO_MENU__ && url.pathname === "/demo/checkout")
   );

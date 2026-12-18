@@ -1,5 +1,12 @@
 const api = "https://alibaba-backend-p1zo.onrender.com/api/v1";
 const key = "alibaba-restaurant-session";
+const previewKey = "alibaba-customer-preview";
+export function isCustomerPreview() {
+  if (import.meta.env.PROD) return false;
+  if (!["localhost", "127.0.0.1"].includes(location.hostname)) return false;
+  if (new URLSearchParams(location.search).get("customer-preview") === "1") sessionStorage.setItem(previewKey, "1");
+  return sessionStorage.getItem(previewKey) === "1";
+}
 
 export const loginError = "Inloggningen misslyckades. F\u00f6rs\u00f6k igen.";
 
@@ -39,6 +46,7 @@ export async function signInWithGoogle(credential: string) {
 }
 
 export async function currentCustomer() {
+  if (import.meta.env.DEV && isCustomerPreview()) return { email: "preview@alibaba.invalid", display_name: "Mohamed", phone: null };
   const token = sessionStorage.getItem(key);
   if (!token) return null;
   try {
@@ -50,6 +58,7 @@ export async function currentCustomer() {
 }
 
 export async function customerOrders() {
+  if (import.meta.env.DEV && isCustomerPreview()) return [];
   const token = sessionStorage.getItem(key);
   if (!token) return [];
   const response = await fetch(`${api}/my/orders`, { headers: { Authorization: `Bearer ${token}` } });
@@ -58,6 +67,7 @@ export async function customerOrders() {
 }
 
 export async function signOut() {
+  if (import.meta.env.DEV && isCustomerPreview()) { sessionStorage.removeItem(previewKey); return; }
   const token = sessionStorage.getItem(key);
   sessionStorage.removeItem(key);
   if (token) await fetch(`${api}/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => undefined);

@@ -4,7 +4,7 @@ import { navigate, restorePagePosition, useLocation } from "../navigation";
 import { PageBoundary } from "../components/PageBoundary";
 import { CartDrawerContent } from "../components/CartDrawerContent";
 import { AuthBottomSheet } from "../components/AuthBottomSheet";
-import { currentCustomer, googleChallenge, register, signIn, signInWithGoogle, signOut } from "../customerAuth";
+import { currentCustomer, customerOrders, googleChallenge, isCustomerPreview, register, signIn, signInWithGoogle, signOut } from "../customerAuth";
 import { BagAnimationContext, useBagAnimation } from "../components/BagAnimation";
 import { TakeawayBagIcon } from "../components/TakeawayBagIcon";
 import { Footer } from "../components/Footer";
@@ -22,6 +22,9 @@ import {
   Home,
   LogIn,
   LogOut,
+  UserRound,
+  Bell,
+  Heart,
   MessageCircle,
   UtensilsCrossed,
   X,
@@ -47,6 +50,10 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const bagAnimation = useBagAnimation(demoCart?.count ?? 0, currentPath, isMenuOpen || isCartOpen || isAuthOpen);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [customerEmail, setCustomerEmail] = useState<string | null>(null);
+  const [customerName, setCustomerName] = useState<string | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [activeOrderStatus, setActiveOrderStatus] = useState<string | null>(null);
+  const [customerReady, setCustomerReady] = useState(false);
   const menuRef = useRef<HTMLElement>(null);
   const cartRef = useRef<HTMLElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -59,7 +66,21 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const showFooter = shouldShowFooter(currentPath, orderingPage);
   const pageClass = (className: string, homeClass?: string) => isHomePage ? homeClass : className;
 
-  useEffect(() => { currentCustomer().then(profile => setCustomerEmail(profile?.email ?? null)); }, []);
+  useEffect(() => {
+    let active = true;
+    currentCustomer().then(profile => { if (active) { setCustomerEmail(profile?.email ?? null); setCustomerName(profile?.display_name ?? null); setCustomerReady(true); if (profile && location.pathname === "/") navigate("/menu"); } });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!customerEmail || isCustomerPreview()) return;
+    let active = true;
+    customerOrders().then(orders => {
+      const current = (orders as { status: string }[]).find(order => ["new", "preparing", "ready", "dispatched"].includes(order.status));
+      if (active) setActiveOrderStatus(current?.status ?? null);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [customerEmail, currentPath]);
 
   useEffect(() => {
     let themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -115,7 +136,8 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   return (
     <BagAnimationContext.Provider value={bagAnimation.animate}>
     <div className={`${isHomePage ? "home-foundation" : `app-shell${isContactPage ? " contact-shell" : ""}${isMenuPage ? " menu-shell" : ""}${orderingPage ? " demo-ordering-shell" : ""}`}${loading ? " route-pending" : ""}`} lang="sv">
-      <header className="app-header" aria-label="Sidhuvud" inert={isAuthOpen} aria-busy={loading || undefined}>
+      <header className={`app-header${customerEmail ? " customer-header" : ""}`} aria-label="Sidhuvud" inert={isAuthOpen} aria-busy={loading || undefined}>
+        {!customerEmail ? <>
         <button
           ref={menuTriggerRef}
           disabled={loading}
@@ -138,8 +160,14 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
             </svg>
           )}
         </button>
+        </> : null}
 
-        <a className="home-header-brand" href="/" aria-label="Alibaba Restaurang startsida">Alibaba Restaurang</a>
+        <a className="home-header-brand" href={customerEmail ? "/menu" : "/"} aria-label="Alibaba Restaurang startsida">Alibaba Restaurang</a>
+
+        {customerEmail ? <div className="customer-header-actions">
+          <button type="button" className="header-action" aria-label="Aviseringar" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)}><Bell size={23} aria-hidden="true" /></button>
+          {notificationsOpen ? <div className="customer-notifications" role="status">Inga aviseringar</div> : null}
+        </div> : null}
 
         <button
           className="header-action cart-button"
@@ -158,6 +186,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
             {bagAnimation.count}
           </span>
         </button>
+        {customerEmail ? <button className="header-action" type="button" aria-label="Mitt konto" onClick={() => navigate("/account")}><UserRound size={23} aria-hidden="true" /></button> : null}
       </header>
 
       <div
@@ -192,6 +221,11 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         </div>
 
         <nav className="side-menu-nav" aria-label="Huvudmeny">
+          {customerEmail ? <a href="/account" onClick={() => setIsMenuOpen(false)}>
+            <span className="side-menu-icon"><UserRound aria-hidden="true" size={21} strokeWidth={1.8} /></span>
+            <span>Mitt konto</span>
+            <ChevronRight className="menu-item-arrow" aria-hidden="true" size={18} strokeWidth={1.8} />
+          </a> : null}
           {menuPath !== "/" ? (
             <a href="/" onClick={() => setIsMenuOpen(false)}>
               <span className="side-menu-icon"><Home aria-hidden="true" size={21} strokeWidth={1.8} /></span>
@@ -221,7 +255,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
             </a>
           ) : null}
           <button type="button" onClick={() => {
-            if (customerEmail) { signOut().then(() => setCustomerEmail(null)); setIsMenuOpen(false); }
+            if (customerEmail) { signOut().then(() => { setCustomerEmail(null); setCustomerName(null); navigate("/"); }); setIsMenuOpen(false); }
             else { setCheckoutAfterAuth(false); openAuthSheet("login"); }
           }}>
             <span className="side-menu-icon">{customerEmail ? <LogOut aria-hidden="true" size={21} strokeWidth={1.8} /> : <LogIn aria-hidden="true" size={21} strokeWidth={1.8} />}</span>
@@ -297,15 +331,20 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           try {
             const user = mode === "login" ? await signIn(email, password) : await register(email, password, email.trim().split("@")[0] || email);
             setCustomerEmail(user.email);
+            setCustomerName((await currentCustomer())?.display_name ?? null);
+            setCustomerReady(true);
             return { ok: true };
           } catch { return { ok: false, reason: mode === "login" ? "invalid_credentials" : "error" }; }
         }}
-        onAuthenticated={closeAuth}
+        onAuthenticated={() => { closeAuth(); navigate("/menu"); }}
         onGoogleChallenge={googleChallenge}
         onGoogleAuthenticate={async credential => {
           const user = await signInWithGoogle(credential);
           setCustomerEmail(user.email);
+          setCustomerName((await currentCustomer())?.display_name ?? null);
+          setCustomerReady(true);
           closeAuth();
+          navigate("/menu");
         }}
         onDemoContinue={demoFlow ? () => {
           demoFlow.continueDemo();
@@ -316,8 +355,14 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       />
 
       <main className={pageClass("app-main")} inert={isAuthOpen}>
-        <PageBoundary key={currentPath}>{children}</PageBoundary>
+        <PageBoundary key={currentPath}>{currentPath.startsWith("/account") && !customerReady ? <div className="account-page" aria-busy="true" /> : currentPath.startsWith("/account") && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : <>{customerEmail && currentPath === "/menu" ? <div className="customer-welcome"><strong>{new Date().getHours() < 12 ? "God morgon" : new Date().getHours() < 18 ? "Välkommen tillbaka" : "God kväll"}, {customerName?.trim().split(/\s+/)[0] || "du"}!</strong><span>{activeOrderStatus === "preparing" ? "Din beställning tillagas." : activeOrderStatus === "dispatched" ? "Din beställning är på väg." : activeOrderStatus ? "Du har en aktiv beställning." : "Vad är du sugen på idag?"}</span>{isCustomerPreview() ? <small>Förhandsvisning</small> : null}</div> : null}{children}</>}</PageBoundary>
       </main>
+      {customerEmail ? <nav className="customer-bottom-nav" aria-label="Kundnavigation">
+        <a href="/menu" aria-current={currentPath === "/menu" ? "page" : undefined}><UtensilsCrossed size={21} aria-hidden="true" /><span>Meny</span></a>
+        <a href="/account/orders" aria-current={currentPath === "/account/orders" || currentPath === "/account/active-order" ? "page" : undefined}><ClipboardList size={21} aria-hidden="true" /><span>Beställningar</span></a>
+        <a href="/account/favorites" aria-current={currentPath === "/account/favorites" ? "page" : undefined}><Heart size={21} aria-hidden="true" /><span>Favoriter</span></a>
+        <a href="/account" aria-current={currentPath.startsWith("/account") && !["/account/orders", "/account/active-order", "/account/favorites"].includes(currentPath) ? "page" : undefined}><UserRound size={21} aria-hidden="true" /><span>Mitt konto</span></a>
+      </nav> : null}
       {isMenuPage && demoCart && demoCart.count > 0 && !isMenuOpen && !isCartOpen && !isAuthOpen ? <button className="menu-floating-order" type="button" aria-controls="cart-drawer" onClick={() => setIsCartOpen(true)}>
         <span className="menu-floating-count">{demoCart.count}</span><span>Visa beställning</span><strong>{demoCart.totalLabel}</strong>
       </button> : null}

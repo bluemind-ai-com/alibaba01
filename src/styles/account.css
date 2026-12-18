@@ -1,0 +1,15 @@
+.account-page { width: min(100% - 40px, 760px); min-height: 55vh; margin: 0 auto; padding: 48px 0 80px; color: #241c18; }
+.account-page h1 { margin: 20px 0 28px; font-size: clamp(1.7rem, 3vw, 2.3rem); }
+.account-back { display: inline-flex; align-items: center; gap: 8px; color: #6b432e; text-decoration: none; }
+.account-back:hover { text-decoration: underline; }
+.account-links { display: grid; gap: 0; border-top: 1px solid #d8cbbd; }
+.account-links a, .account-links button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 58px; padding: 12px 4px; border: 0; border-bottom: 1px solid #d8cbbd; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.account-links a:hover, .account-links button:hover { color: #6b432e; }
+.account-details { margin: 0; }
+.account-details div { padding: 16px 0; border-bottom: 1px solid #d8cbbd; }
+.account-details dt { margin-bottom: 5px; color: #6b6259; font-size: .9rem; }
+.account-details dd { margin: 0; overflow-wrap: anywhere; }
+.account-order-list { padding: 0; list-style: none; }
+.account-order-list li { display: flex; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid #d8cbbd; }
+.account-order-list li button { margin-left: auto; }
+@media (max-width: 520px) { .account-page { width: calc(100% - 32px); padding-top: 32px; } }
