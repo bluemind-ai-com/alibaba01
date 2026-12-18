@@ -162,7 +162,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         </button>
         </> : null}
 
-        <a className="home-header-brand" href={customerEmail ? "/menu" : "/"} aria-label="Alibaba Restaurang startsida">Alibaba Restaurang</a>
+        <a className="home-header-brand" href={customerEmail ? "/menu" : "/"} aria-label="Alibaba Restaurang startsida">{customerEmail ? "Alibaba" : "Alibaba Restaurang"}</a>
 
         {customerEmail ? <div className="customer-header-actions">
           <button type="button" className="header-action" aria-label="Aviseringar" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)}><Bell size={23} aria-hidden="true" /></button>
@@ -182,9 +182,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           }}
         >
           <TakeawayBagIcon ref={bagAnimation.target} size={30} />
-          <span className="cart-count" aria-label="Varor i varukorgen">
-            {bagAnimation.count}
-          </span>
+          {bagAnimation.count > 0 ? <span className="cart-count" aria-label="Varor i varukorgen">{bagAnimation.count}</span> : null}
         </button>
         {customerEmail ? <button className="header-action" type="button" aria-label="Mitt konto" onClick={() => navigate("/account")}><UserRound size={23} aria-hidden="true" /></button> : null}
       </header>
