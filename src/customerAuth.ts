@@ -1,0 +1,47 @@
+const api = "https://alibaba-backend-p1zo.onrender.com/api/v1";
+const key = "alibaba-restaurant-session";
+
+export const loginError = "Inloggningen misslyckades. F\u00f6rs\u00f6k igen.";
+
+type Session = { token: string; user: { role: string; email: string } };
+
+async function authenticate(path: string, body: object) {
+  const response = await fetch(`${api}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw new Error(path === "/auth/login" ? loginError : "Kontot kunde inte skapas. Kontrollera uppgifterna och f\u00f6rs\u00f6k igen.");
+  const result = await response.json() as Session;
+  if (result.user.role !== "customer") {
+    await fetch(`${api}/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${result.token}` } }).catch(() => undefined);
+    throw new Error(loginError);
+  }
+  sessionStorage.setItem(key, result.token);
+  return result.user;
+}
+
+export const signIn = (email: string, password: string) => authenticate("/auth/login", { email, password });
+export const register = (email: string, password: string, displayName: string) => authenticate("/auth/register", { email, password, displayName });
+
+export async function currentCustomer() {
+  const token = sessionStorage.getItem(key);
+  if (!token) return null;
+  try {
+    const response = await fetch(`${api}/my/profile`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) { sessionStorage.removeItem(key); return null; }
+    const result = await response.json() as { profile: { email: string; display_name: string } };
+    return result.profile;
+  } catch { return null; }
+}
+
+export async function customerOrders() {
+  const token = sessionStorage.getItem(key);
+  if (!token) return [];
+  const response = await fetch(`${api}/my/orders`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new Error("Best\u00e4llningar kunde inte h\u00e4mtas.");
+  return (await response.json() as { orders: unknown[] }).orders;
+}
+
+export async function signOut() {
+  const token = sessionStorage.getItem(key);
+  sessionStorage.removeItem(key);
+  if (token) await fetch(`${api}/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => undefined);
+}
+

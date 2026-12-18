@@ -72,13 +72,13 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
       } else {
         inFlight.current = false;
         setAuthStatus("idle");
-        setAuthError(result.reason === "unavailable" ? "Tjänsten är inte tillgänglig just nu. Försök igen senare." : mode === "login" && result.reason === "invalid_credentials" ? "Fel e-postadress eller lösenord." : mode === "signup" ? "Det gick inte att skapa kontot. Försök igen." : "Det gick inte att logga in. Försök igen.");
+        setAuthError(mode === "login" ? "Inloggningen misslyckades. Försök igen." : result.reason === "unavailable" ? "Tjänsten är inte tillgänglig just nu. Försök igen senare." : "Det gick inte att skapa kontot. Försök igen.");
       }
     } catch {
       if (id !== requestId.current) return;
       inFlight.current = false;
       setAuthStatus("idle");
-      setAuthError(mode === "signup" ? "Det gick inte att skapa kontot. Försök igen." : "Det gick inte att logga in. Försök igen.");
+      setAuthError(mode === "signup" ? "Det gick inte att skapa kontot. Försök igen." : "Inloggningen misslyckades. Försök igen.");
     }
   }
 

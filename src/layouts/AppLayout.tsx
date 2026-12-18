@@ -4,6 +4,7 @@ import { navigate, restorePagePosition, useLocation } from "../navigation";
 import { PageBoundary } from "../components/PageBoundary";
 import { CartDrawerContent } from "../components/CartDrawerContent";
 import { AuthBottomSheet } from "../components/AuthBottomSheet";
+import { currentCustomer, register, signIn, signOut } from "../customerAuth";
 import { BagAnimationContext, useBagAnimation } from "../components/BagAnimation";
 import { TakeawayBagIcon } from "../components/TakeawayBagIcon";
 import { Footer } from "../components/Footer";
@@ -20,6 +21,7 @@ import {
   Info,
   Home,
   LogIn,
+  LogOut,
   MessageCircle,
   UtensilsCrossed,
   X,
@@ -44,6 +46,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const bagAnimation = useBagAnimation(demoCart?.count ?? 0, currentPath, isMenuOpen || isCartOpen || isAuthOpen);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [customerEmail, setCustomerEmail] = useState<string | null>(null);
   const menuRef = useRef<HTMLElement>(null);
   const cartRef = useRef<HTMLElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -55,6 +58,8 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const isMenuPage = currentPath === "/menu";
   const showFooter = shouldShowFooter(currentPath, orderingPage);
   const pageClass = (className: string, homeClass?: string) => isHomePage ? homeClass : className;
+
+  useEffect(() => { currentCustomer().then(profile => setCustomerEmail(profile?.email ?? null)); }, []);
 
   useEffect(() => {
     let themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -215,9 +220,12 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
               <ChevronRight className="menu-item-arrow" aria-hidden="true" size={18} strokeWidth={1.8} />
             </a>
           ) : null}
-          <button type="button" onClick={() => { setCheckoutAfterAuth(false); openAuthSheet("login"); }}>
-            <span className="side-menu-icon"><LogIn aria-hidden="true" size={21} strokeWidth={1.8} /></span>
-            <span>Logga in</span>
+          <button type="button" onClick={() => {
+            if (customerEmail) { signOut().then(() => setCustomerEmail(null)); setIsMenuOpen(false); }
+            else { setCheckoutAfterAuth(false); openAuthSheet("login"); }
+          }}>
+            <span className="side-menu-icon">{customerEmail ? <LogOut aria-hidden="true" size={21} strokeWidth={1.8} /> : <LogIn aria-hidden="true" size={21} strokeWidth={1.8} />}</span>
+            <span>{customerEmail ? "Logga ut" : "Logga in"}</span>
             <ChevronRight className="menu-item-arrow" aria-hidden="true" size={18} strokeWidth={1.8} />
           </button>
         </nav>
@@ -282,6 +290,17 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         mode={authMode}
         onModeChange={setAuthMode}
         onClose={closeAuth}
+        onAuthenticate={async (mode, fields) => {
+          const email = String(fields.get("email") ?? "");
+          const password = String(fields.get("password") ?? "");
+          if (mode === "signup" && password !== String(fields.get("passwordConfirmation") ?? "")) return { ok: false, reason: "error" };
+          try {
+            const user = mode === "login" ? await signIn(email, password) : await register(email, password, email.trim().split("@")[0] || email);
+            setCustomerEmail(user.email);
+            return { ok: true };
+          } catch { return { ok: false, reason: mode === "login" ? "invalid_credentials" : "error" }; }
+        }}
+        onAuthenticated={closeAuth}
         onDemoContinue={demoFlow ? () => {
           demoFlow.continueDemo();
           closeAuth();
