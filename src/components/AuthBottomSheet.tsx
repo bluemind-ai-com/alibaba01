@@ -5,7 +5,7 @@ import { PasswordRecovery } from "./PasswordRecovery";
 type AuthMode = "login" | "signup";
 type GoogleApi = { accounts: { id: {
   initialize: (options: { client_id: string; nonce: string; ux_mode: "popup"; callback: (response: { credential?: string }) => void }) => void;
-  renderButton: (element: HTMLElement, options: { type: "standard"; theme: "outline"; size: "large"; text: "continue_with"; width: number; locale: "sv" }) => void;
+  renderButton: (element: HTMLElement, options: { type: "standard"; theme: "outline"; size: "large"; text: "continue_with"; logo_alignment: "center"; width: number; locale: "sv" }) => void;
 } } };
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
 let googleScript: Promise<GoogleApi> | undefined;
@@ -82,7 +82,7 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
         });
       } });
       googleButtonRef.current.replaceChildren();
-      google.accounts.id.renderButton(googleButtonRef.current, { type: "standard", theme: "outline", size: "large", text: "continue_with", width: Math.min(320, Math.floor(googleButtonRef.current.clientWidth)), locale: "sv" });
+      google.accounts.id.renderButton(googleButtonRef.current, { type: "standard", theme: "outline", size: "large", text: "continue_with", logo_alignment: "center", width: Math.min(400, Math.floor(googleButtonRef.current.clientWidth)), locale: "sv" });
     }).catch(() => { if (active) setAuthError("Google-inloggning är inte tillgänglig just nu."); });
     return () => { active = false; googleButtonRef.current?.replaceChildren(); };
   }, [isOpen, recovery]);
@@ -286,10 +286,10 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
             </form>
             <div className="auth-separator"><span>eller</span></div>
             {googleClientId ? <div className="auth-google-slot" ref={googleButtonRef} aria-label="Fortsätt med Google" /> : <button className="auth-google" type="button" disabled title="Google-inloggning är inte tillgänglig ännu"><img src="/assets/google-mark.svg" alt="" width="20" height="20" />Fortsätt med Google</button>}
-            <button className="auth-google auth-bankid" type="button" disabled aria-label="Fortsätt med BankID" aria-describedby="auth-bankid-soon">
-              <span>Fortsätt med</span><img src="/assets/bankid-logo.svg" alt="" />
+            <button className="auth-google auth-bankid" type="button" disabled aria-label="Fortsätt med BankID. Coming soon">
+              <span className="auth-bankid-main"><span>Fortsätt med</span><img src="/assets/bankid-logo.svg" alt="BankID" /></span>
+              <span className="auth-bankid-soon">Coming soon</span>
             </button>
-            <p className="auth-bankid-soon" id="auth-bankid-soon">Coming soon</p>
           </div>
           </div>
           <div className="auth-flow-recovery" inert={!recovery} aria-hidden={!recovery}>
