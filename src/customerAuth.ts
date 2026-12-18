@@ -112,15 +112,15 @@ export async function saveCustomerProfile(displayName: string, phone: string) {
   return (await response.json() as { profile: { email: string; display_name: string; phone: string | null } }).profile;
 }
 
-export async function sendCustomerComplaint(category: "order" | "food" | "delivery" | "other", details: string, orderNumber?: number) {
+export async function sendCustomerComplaint(category: "complaint" | "suggestion" | "praise" | "other", details: string, orderNumber?: number) {
   const token = sessionToken();
-  if (!token) throw new Error("Logga in för att skicka ditt klagomål.");
+  if (!token) throw new Error("Logga in för att skicka din feedback.");
   const response = await fetch(`${api}/my/complaints`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ category, details, ...(orderNumber ? { orderNumber } : {}) }),
   });
-  if (!response.ok) throw new Error(response.status === 400 ? "Kontrollera ordernumret och försök igen." : "Klagomålet kunde inte skickas. Försök igen.");
+  if (!response.ok) throw new Error(response.status === 400 ? "Kontrollera uppgifterna och försök igen." : "Din feedback kunde inte skickas. Försök igen.");
   return (await response.json() as { complaint: { id: string } }).complaint;
 }
 

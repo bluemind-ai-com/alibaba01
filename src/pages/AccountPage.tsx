@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, ClipboardList, Heart, Info, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, ClipboardList, Heart, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
 import { currentCustomer, customerOrders, saveCustomerProfile, sendCustomerComplaint, signOut } from "../customerAuth";
 import "../styles/account.css";
 
@@ -22,16 +22,26 @@ export function AccountPage({ path }: { path: string }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [sheet, setSheet] = useState<"complaint" | "about" | null>(null);
+  const [sheet, setSheet] = useState<"feedback" | "logout" | null>(null);
   const sheetRef = useRef<HTMLDialogElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [closingSheet, setClosingSheet] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftPhone, setDraftPhone] = useState("");
   const [profileStatus, setProfileStatus] = useState("");
-  const [complaintType, setComplaintType] = useState<"order" | "food" | "delivery" | "other">("order");
+  const [complaintType, setComplaintType] = useState<"complaint" | "suggestion" | "praise" | "other">("complaint");
   const [complaintOrder, setComplaintOrder] = useState("");
   const [complaintDetails, setComplaintDetails] = useState("");
   const [complaintStatus, setComplaintStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const closeSheet = () => {
+    setClosingSheet(true);
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => { setSheet(null); setClosingSheet(false); }, 180);
+  };
+
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
 
   useEffect(() => {
     const dialog = sheetRef.current;
@@ -77,11 +87,10 @@ export function AccountPage({ path }: { path: string }) {
         { href: "/account/security", label: "Säkerhet och integritet", icon: ShieldCheck },
       ]} />
       <AccountGroup title="Hjälp och information" rows={[
-        { onClick: () => { setComplaintStatus(""); setSheet("complaint"); }, label: "Lämna ett klagomål", icon: MessageCircle },
-        { onClick: () => setSheet("about"), label: "Om Alibaba", icon: Info },
+        { onClick: () => { setComplaintStatus(""); setSheet("feedback"); }, label: "Lämna feedback", icon: MessageCircle },
       ]} />
-      <button className="account-logout" type="button" onClick={async () => { await signOut(); location.assign("/"); }}><LogOut size={21} aria-hidden="true" />Logga ut</button>
-      <p className="account-signature">Powered by BlueMind</p>
+      <button className="account-logout" type="button" onClick={() => { setComplaintStatus(""); setSheet("logout"); }}><LogOut size={21} aria-hidden="true" />Logga ut</button>
+      <p className="account-signature">Powered by <a href="https://bluemindwebservice.com" target="_blank" rel="noopener noreferrer">BlueMind</a></p>
     </> : null}
     {section && loading ? <p role="status">Laddar…</p> : null}
     {section && error ? <p role="alert">Uppgifterna kunde inte hämtas. Försök igen senare.</p> : null}
@@ -105,23 +114,31 @@ export function AccountPage({ path }: { path: string }) {
     {section?.path === "/account/favorites" && !loading ? <p>Du har inga favoriter än.</p> : null}
     {section?.path === "/account/notifications" ? <p>Aviseringsinställningar är inte tillgängliga ännu.</p> : null}
     {section?.path === "/account/security" ? <p>Kontakta oss om du behöver hjälp med säkerhet eller integritet för ditt konto.</p> : null}
-    <dialog className="account-sheet" ref={sheetRef} onClose={() => setSheet(null)} onClick={event => { if (event.target === sheetRef.current) setSheet(null); }}>
+    <dialog className={`account-sheet${sheet === "logout" ? " account-confirm" : ""}${closingSheet ? " is-closing" : ""}`} ref={sheetRef} onClose={() => { setSheet(null); setClosingSheet(false); }} onCancel={event => { event.preventDefault(); closeSheet(); }} onClick={event => { if (event.target === sheetRef.current) closeSheet(); }}>
       <div className="account-sheet-body">
-        <button className="account-sheet-close" type="button" aria-label="Stäng" onClick={() => setSheet(null)}><X size={22} /></button>
-        {sheet === "about" ? <><h2>Om Alibaba</h2><p>Alibaba är en restaurang som började sin resa 2017. Vi serverar shawarma och nylagade rätter, och fortsätter att utvecklas med våra gäster.</p></> : null}
-        {sheet === "complaint" ? <form onSubmit={async event => {
+        {sheet === "logout" ? <>
+          <LogOut className="account-confirm-icon" size={28} aria-hidden="true" />
+          <h2>Är du säker?</h2>
+          <p>Vill du logga ut från ditt konto?</p>
+          <div className="account-confirm-actions">
+            <button type="button" className="account-confirm-logout" disabled={submitting} onClick={async () => { setSubmitting(true); try { await signOut(); location.assign("/"); } catch { setComplaintStatus("Det gick inte att logga ut. Försök igen."); setSubmitting(false); } }}>Logga ut</button>
+            <button type="button" onClick={closeSheet} disabled={submitting}>Avbryt</button>
+          </div>
+          {complaintStatus ? <p role="alert">{complaintStatus}</p> : null}
+        </> : <button className="account-sheet-close" type="button" aria-label="Stäng" onClick={closeSheet}><X size={22} /></button>}
+        {sheet === "feedback" ? <form onSubmit={async event => {
           event.preventDefault(); setComplaintStatus(""); setSubmitting(true);
           try {
             await sendCustomerComplaint(complaintType, complaintDetails.trim(), complaintOrder ? Number(complaintOrder) : undefined);
-            setComplaintDetails(""); setComplaintOrder(""); setComplaintStatus("Ditt klagomål har skickats.");
-          } catch (reason) { setComplaintStatus(reason instanceof Error ? reason.message : "Klagomålet kunde inte skickas."); }
+            setComplaintDetails(""); setComplaintOrder(""); setComplaintStatus("Din feedback har skickats.");
+          } catch (reason) { setComplaintStatus(reason instanceof Error ? reason.message : "Din feedback kunde inte skickas."); }
           finally { setSubmitting(false); }
         }}>
-          <h2>Lämna ett klagomål</h2>
+          <h2>Lämna feedback</h2>
           <p className="account-sheet-customer">{profile?.display_name}<br />{profile?.email}</p>
-          <label>Typ av problem<select value={complaintType} onChange={event => setComplaintType(event.target.value as typeof complaintType)}><option value="order">Beställning</option><option value="food">Mat</option><option value="delivery">Leverans</option><option value="other">Annat</option></select></label>
+          <label>Typ av meddelande<select value={complaintType} onChange={event => setComplaintType(event.target.value as typeof complaintType)}><option value="complaint">Klagomål</option><option value="suggestion">Förslag</option><option value="praise">Beröm</option><option value="other">Övrigt</option></select></label>
           <label>Ordernummer (valfritt)<input type="number" min="1" inputMode="numeric" value={complaintOrder} onChange={event => setComplaintOrder(event.target.value)} /></label>
-          <label>Beskriv problemet<textarea required minLength={10} maxLength={2000} rows={5} value={complaintDetails} onChange={event => setComplaintDetails(event.target.value)} /></label>
+          <label>Ditt meddelande<textarea required minLength={10} maxLength={2000} rows={7} value={complaintDetails} onChange={event => setComplaintDetails(event.target.value)} /></label>
           <button type="submit" disabled={submitting}>{submitting ? "Skickar…" : "Skicka"}</button>
           {complaintStatus ? <p role="status">{complaintStatus}</p> : null}
         </form> : null}
