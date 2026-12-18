@@ -19,3 +19,24 @@
   .app-shell:has(.customer-bottom-nav) > footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .customer-notifications { right: -80px; }
 }
+.customer-session-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #f5efe6;
+}
+
+.customer-session-spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid #d7c8b7;
+  border-top-color: #68412e;
+  border-radius: 50%;
+  animation: customer-session-spin 700ms linear infinite;
+}
+
+@keyframes customer-session-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-session-spinner { animation: none; }
+}

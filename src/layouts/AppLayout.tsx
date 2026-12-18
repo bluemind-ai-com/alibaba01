@@ -136,7 +136,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   return (
     <BagAnimationContext.Provider value={bagAnimation.animate}>
     <div className={`${isHomePage ? "home-foundation" : `app-shell${isContactPage ? " contact-shell" : ""}${isMenuPage ? " menu-shell" : ""}${orderingPage ? " demo-ordering-shell" : ""}`}${loading ? " route-pending" : ""}`} lang="sv">
-      <header className={`app-header${customerEmail ? " customer-header" : ""}`} aria-label="Sidhuvud" inert={isAuthOpen} aria-busy={loading || undefined}>
+      {customerReady ? <header className={`app-header${customerEmail ? " customer-header" : ""}`} aria-label="Sidhuvud" inert={isAuthOpen} aria-busy={loading || undefined}>
         {!customerEmail ? <>
         <button
           ref={menuTriggerRef}
@@ -185,7 +185,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           {bagAnimation.count > 0 ? <span className="cart-count" aria-label="Varor i varukorgen">{bagAnimation.count}</span> : null}
         </button>
         {customerEmail ? <button className="header-action" type="button" aria-label="Mitt konto" onClick={() => navigate("/account")}><UserRound size={23} aria-hidden="true" /></button> : null}
-      </header>
+      </header> : null}
 
       <div
         className={`menu-overlay ${isMenuOpen || isCartOpen ? "is-open" : ""}`}
@@ -353,7 +353,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       />
 
       <main className={pageClass("app-main")} inert={isAuthOpen}>
-        <PageBoundary key={currentPath}>{currentPath.startsWith("/account") && !customerReady ? <div className="account-page" aria-busy="true" /> : currentPath.startsWith("/account") && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : <>{customerEmail && currentPath === "/menu" ? <div className="customer-welcome"><strong>{new Date().getHours() < 12 ? "God morgon" : new Date().getHours() < 18 ? "Välkommen tillbaka" : "God kväll"}, {customerName?.trim().split(/\s+/)[0] || "du"}!</strong><span>{activeOrderStatus === "preparing" ? "Din beställning tillagas." : activeOrderStatus === "dispatched" ? "Din beställning är på väg." : activeOrderStatus ? "Du har en aktiv beställning." : "Vad är du sugen på idag?"}</span>{isCustomerPreview() ? <small>Förhandsvisning</small> : null}</div> : null}{children}</>}</PageBoundary>
+        <PageBoundary key={currentPath}>{!customerReady ? <div className="customer-session-loading" role="status" aria-label="Kontrollerar inloggning"><span className="customer-session-spinner" /></div> : currentPath.startsWith("/account") && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : <>{customerEmail && currentPath === "/menu" ? <div className="customer-welcome"><strong>{new Date().getHours() < 12 ? "God morgon" : new Date().getHours() < 18 ? "Välkommen tillbaka" : "God kväll"}, {customerName?.trim().split(/\s+/)[0] || "du"}!</strong><span>{activeOrderStatus === "preparing" ? "Din beställning tillagas." : activeOrderStatus === "dispatched" ? "Din beställning är på väg." : activeOrderStatus ? "Du har en aktiv beställning." : "Vad är du sugen på idag?"}</span>{isCustomerPreview() ? <small>Förhandsvisning</small> : null}</div> : null}{children}</>}</PageBoundary>
       </main>
       {customerEmail ? <nav className="customer-bottom-nav" aria-label="Kundnavigation">
         <a href="/menu" aria-current={currentPath === "/menu" ? "page" : undefined}><UtensilsCrossed size={21} aria-hidden="true" /><span>Meny</span></a>
@@ -364,7 +364,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       {isMenuPage && demoCart && demoCart.count > 0 && !isMenuOpen && !isCartOpen && !isAuthOpen ? <button className="menu-floating-order" type="button" aria-controls="cart-drawer" onClick={() => setIsCartOpen(true)}>
         <span className="menu-floating-count">{demoCart.count}</span><span>Visa beställning</span><strong>{demoCart.totalLabel}</strong>
       </button> : null}
-      {showFooter && <Footer inert={isAuthOpen} />}
+      {customerReady && showFooter && <Footer inert={isAuthOpen} />}
     </div>
     {bagAnimation.layer}
     </BagAnimationContext.Provider>
