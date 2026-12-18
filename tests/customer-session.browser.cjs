@@ -28,7 +28,8 @@ async function mockApi(page) {
     await page.evaluate(({ key, token }) => localStorage.setItem(key, JSON.stringify({ token, expiresAt: Date.now() + 60_000 })), { key, token });
     await page.reload();
     await page.waitForURL('**/menu');
-    assert.equal(await page.locator('.customer-header').count(), 1);
+    assert.equal(await page.locator('.customer-bottom-nav').count(), 1);
+    assert.equal(await page.locator('.app-header').count(), 0);
     const state = await context.storageState();
     await context.close();
 
@@ -37,7 +38,18 @@ async function mockApi(page) {
     await mockApi(reopenedPage);
     await reopenedPage.goto(base);
     await reopenedPage.waitForURL('**/menu');
-    assert.equal(await reopenedPage.locator('.customer-header').count(), 1);
+    assert.equal(await reopenedPage.locator('.customer-bottom-nav').count(), 1);
+    assert.equal(await reopenedPage.locator('.app-header').count(), 0);
+    for (const [href, heading] of [['/cart', 'Varukorg'], ['/notifications', 'Aviseringar'], ['/account', 'Mitt konto']]) {
+      await reopenedPage.locator(`.customer-bottom-nav a[href="${href}"]`).click();
+      await reopenedPage.waitForURL(`**${href}`);
+      await reopenedPage.getByRole('heading', { name: heading, exact: true }).first().waitFor();
+      assert.equal(await reopenedPage.locator(`.customer-bottom-nav a[href="${href}"][aria-current="page"]`).count(), 1);
+      assert.equal(await reopenedPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    }
+    await reopenedPage.goBack();
+    await reopenedPage.waitForURL('**/notifications');
+    assert.equal(await reopenedPage.locator('.customer-bottom-nav a[aria-current="page"]').count(), 1);
     await reopenedPage.goto(`${base}/account`);
     await reopenedPage.locator('.account-logout').click();
     await reopenedPage.waitForURL(base + '/');
