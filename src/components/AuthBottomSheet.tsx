@@ -82,7 +82,7 @@ export function AuthBottomSheet({ isOpen, mode, onModeChange, onClose, returnFoc
         });
       } });
       googleButtonRef.current.replaceChildren();
-      google.accounts.id.renderButton(googleButtonRef.current, { type: "standard", theme: "outline", size: "large", text: "continue_with", width: 320, locale: "sv" });
+      google.accounts.id.renderButton(googleButtonRef.current, { type: "standard", theme: "outline", size: "large", text: "continue_with", width: Math.min(320, Math.floor(googleButtonRef.current.clientWidth)), locale: "sv" });
     }).catch(() => { if (active) setAuthError("Google-inloggning är inte tillgänglig just nu."); });
     return () => { active = false; googleButtonRef.current?.replaceChildren(); };
   }, [isOpen, recovery]);
