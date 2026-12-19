@@ -79,16 +79,30 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
         if (cached) {
           showLines(normalizeLines(cached.lines, demoProducts));
           pendingRef.current = cached.pending ?? [];
-        } else {
-          const previous = guestCart();
-          if (previous.length) {
-            showLines(previous);
-            pendingRef.current = previous.map(line => ({ type: "add", requestId: crypto.randomUUID(), line }));
-            await cache();
-            writeStored(storageKey, []);
-          }
         }
-      } catch { if (generation === generationRef.current) setSyncError(true); }
+        const previous = guestCart();
+        if (previous.length) {
+          const current = linesRef.current;
+          const merged = [...current];
+          for (const line of previous) {
+            const key = lineKey(line);
+            const index = merged.findIndex(item => lineKey(item) === key);
+            if (index < 0) merged.push(line);
+            else merged[index] = { ...merged[index], quantity: Math.min(20, merged[index].quantity + line.quantity) };
+          }
+          showLines(merged);
+          pendingRef.current = [...pendingRef.current, ...previous.map(line => ({ type: "add" as const, requestId: crypto.randomUUID(), line }))];
+          await cache();
+          writeStored(storageKey, []);
+        }
+      } catch {
+        if (generation === generationRef.current) {
+          setSyncError(true);
+          readyRef.current = true;
+          setReady(true);
+        }
+        return;
+      }
       if (generation !== generationRef.current) return;
       await synchronize();
       if (generation !== generationRef.current) return;

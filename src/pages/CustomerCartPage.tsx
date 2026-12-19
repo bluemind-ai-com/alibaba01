@@ -1,9 +1,11 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { ProductImage } from "../components/ProductImage";
 import { useDemoCart } from "../demo/DemoCartContext";
+import { useDemoFlow } from "../demo/DemoFlowContext";
 
 export function CustomerCartPage() {
   const cart = useDemoCart();
+  const flow = useDemoFlow();
   const items = cart?.items ?? [];
 
   return <section className="customer-tab-page customer-cart-page">
@@ -33,6 +35,7 @@ export function CustomerCartPage() {
       </ul>
       <div className="customer-cart-total"><span>Delsumma</span><strong>{cart?.totalLabel}</strong></div>
       <div className="customer-cart-total"><span>Totalt</span><strong>{cart?.totalLabel}</strong></div>
+      {flow ? <button className="demo-primary" type="button" disabled={cart.syncError} onClick={flow.checkout}>Till kassan {cart.totalLabel}</button> : null}
     </> : null}
   </section>;
 }

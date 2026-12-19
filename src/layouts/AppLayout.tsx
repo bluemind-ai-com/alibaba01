@@ -135,7 +135,17 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
     return () => window.removeEventListener(demoLoginEvent, requestDemoLogin);
   }, [demoFlow]);
 
-  function closeAuth() { setIsAuthOpen(false); setCheckoutAfterAuth(false); }
+  function closeAuth() {
+    setIsAuthOpen(false);
+    if (checkoutAfterAuth) setIsCartOpen(true);
+    setCheckoutAfterAuth(false);
+  }
+
+  useEffect(() => {
+    if (!checkoutAfterAuth || !customerEmail || !demoCart?.ready || demoCart.syncError) return;
+    setCheckoutAfterAuth(false);
+    queueMicrotask(() => demoFlow?.checkout());
+  }, [checkoutAfterAuth, customerEmail, demoCart?.ready, demoCart?.syncError, demoFlow]);
 
   return (
     <BagAnimationContext.Provider value={bagAnimation.animate}>
@@ -308,7 +318,8 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           subtotalLabel={demoCart?.totalLabel}
           onCheckout={demoFlow ? () => {
             setIsCartOpen(false);
-            demoFlow.checkout();
+            if (customerEmail) demoFlow.checkout();
+            else { setCheckoutAfterAuth(true); openAuthSheet(); }
           } : undefined}
           onGoToMenu={() => {
             setIsCartOpen(false);
@@ -334,15 +345,15 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
             return { ok: true };
           } catch (reason) { return { ok: false, reason: mode === "login" && reason instanceof Error && reason.message === "Inloggningen misslyckades. Försök igen." ? "invalid_credentials" : "error" }; }
         }}
-        onAuthenticated={() => { closeAuth(); navigate("/menu"); }}
+        onAuthenticated={() => { setIsAuthOpen(false); if (!checkoutAfterAuth) navigate("/menu"); }}
         onGoogleChallenge={googleChallenge}
         onGoogleAuthenticate={async credential => {
           const user = await signInWithGoogle(credential);
           demoCart?.activateCustomer(user.email);
           setCustomerEmail(user.email);
           setCustomerReady(true);
-          closeAuth();
-          navigate("/menu");
+          setIsAuthOpen(false);
+          if (!checkoutAfterAuth) navigate("/menu");
         }}
         onDemoContinue={demoFlow ? () => {
           demoFlow.continueDemo();
