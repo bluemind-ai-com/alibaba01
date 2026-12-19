@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { LocateFixed, X } from "lucide-react";
 import { addressErrors, handoffTypes, locationTypes, normalizeAddress, type AddressErrors, type DeliveryAddress } from "./addressModel";
 import { approvedLookupPath, lookupAddress } from "./addressLookup";
+import { customerRequest } from "../../customerAuth";
 
 type Props = {
   open: boolean; draft: DeliveryAddress; onDraft: (address: DeliveryAddress) => void;
@@ -15,11 +16,22 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
   const [remember, setRemember] = useState(false);
   const [replace, setReplace] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
+  const [lookupReady, setLookupReady] = useState(false);
   const request = useRef<AbortController | null>(null);
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
   const keyboardOpen = useRef(false);
-  const lookupPath = approvedLookupPath(import.meta.env.VITE_DELIVERY_GEOCODER_PATH);
+  const lookupPath = approvedLookupPath("/api/v1/my/reverse-geocode");
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    customerRequest("/my/reverse-geocode/config").then(async response => {
+      const result = response.ok ? await response.json() as { enabled: boolean } : { enabled: false };
+      if (active) setLookupReady(result.enabled);
+    }).catch(() => { if (active) setLookupReady(false); });
+    return () => { active = false; };
+  }, [open]);
   const cancelLookup = useCallback(() => { request.current?.abort(); request.current = null; setLocating(false); }, []);
 
   useEffect(() => {
@@ -78,7 +90,7 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
   }
 
   async function locate() {
-    if (!lookupPath) { setLocationMessage("Adressökning är inte ansluten ännu. Fyll i adressen manuellt."); return; }
+    if (!lookupPath || !lookupReady) { setLocationMessage("Adressökning är inte tillgänglig. Fyll i adressen manuellt."); return; }
     if (!navigator.geolocation) { setLocationMessage("Platsfunktionen saknas. Fyll i adressen manuellt."); return; }
     cancelLookup();
     const controller = new AbortController(); request.current = controller;
@@ -89,7 +101,8 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
         controller.signal.addEventListener("abort", () => reject(new Error("Cancelled")), { once: true });
         navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, maximumAge: 0, timeout: 10000 });
       });
-      const suggestion = await lookupAddress(lookupPath, { latitude: position.coords.latitude, longitude: position.coords.longitude }, controller.signal);
+      const suggestion = await lookupAddress(lookupPath, { latitude: position.coords.latitude, longitude: position.coords.longitude }, controller.signal,
+        (path, options) => customerRequest(String(path).replace(/^\/api\/v1/, ""), options));
       if (controller.signal.aborted || request.current !== controller) return;
       onDraft({ ...draft, ...suggestion });
       setErrors({}); setLocationMessage("Kontrollera adressförslaget och rätta det vid behov innan du bekräftar.");
@@ -131,32 +144,35 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
       }} onPointerUp={endGesture} onPointerCancel={() => { gesture.current = null; }}><span /></div>
       <div className="delivery-heading"><div><h2 id="delivery-title">Leveransuppgifter</h2><p id="delivery-subtitle">Var vill du få din beställning?</p></div>
         <button type="button" className="delivery-close" aria-label="Stäng leveransuppgifter" onClick={onClose}><X size={22} aria-hidden="true" /></button></div>
-      <form className="delivery-form" noValidate onSubmit={event => {
+      <form className="delivery-form" noValidate onSubmit={async event => {
         event.preventDefault(); cancelLookup();
+        if (saving) return;
         const clean = normalizeAddress(draft); const nextErrors = addressErrors(clean ?? draft);
         setErrors(nextErrors);
         if (!clean || Object.keys(nextErrors).length) {
           panel.current?.querySelector<HTMLElement>(`#delivery-${Object.keys(nextErrors)[0] ?? "street"}`)?.focus(); return;
         }
-        onConfirm(clean, remember, replace);
+        setSaving(true);
+        try { await onConfirm(clean, remember, replace); }
+        finally { setSaving(false); }
       }}>
         <div className="delivery-scroll">
           <button type="button" className="delivery-secondary" onClick={locate} disabled={locating}><LocateFixed size={19} aria-hidden="true" />{locating ? "Hämtar plats…" : "Använd min plats"}</button>
-          <p className="delivery-help">{lookupPath ? "En engångsposition används för att föreslå adressen. Du bekräftar alltid själv." : "Adressökning är inte ansluten ännu. Du kan ange adressen manuellt."}</p>
+          <p className="delivery-help">{lookupReady ? "En engångsposition används via Geoapify och OpenStreetMap för att föreslå adressen. Du bekräftar alltid själv." : "Du kan ange adressen manuellt."}</p>
           <p className="delivery-help" role="status">{locationMessage}</p>
           {field("street", "Gatuadress", "shipping address-line1")}
           <div className="delivery-field-pair">{field("postalCode", "Postnummer", "shipping postal-code", 6)}{field("city", "Ort", "shipping address-level2", 100)}</div>
           <fieldset><legend>Vilken typ av plats?</legend><div className="delivery-options">{Object.entries(locationTypes).map(([value, label]) => <label key={value}><input type="radio" name="location-type" checked={draft.locationType === value} onChange={() => change("locationType", value as DeliveryAddress["locationType"])} /><span>{label}</span></label>)}</div></fieldset>
           {draft.locationType === "apartment" ? field("apartment", "Lägenhetsnummer (valfritt)", "off", 30) : null}
           {draft.locationType !== "house" ? <div className="delivery-field-pair">{field("floor", "Våning (valfritt)", "off", 30)}{field("entranceCode", "Portkod (valfritt)", "off", 40)}</div> : null}
-          <label className="delivery-field"><span>Övrig information (valfritt)</span><textarea name="instructions" value={draft.instructions} maxLength={500} rows={3} onChange={event => change("instructions", event.target.value)} /></label>
+          <label className="delivery-field"><span>Övrig information (valfritt)</span><textarea name="instructions" value={draft.instructions} maxLength={350} rows={3} onChange={event => change("instructions", event.target.value)} /></label>
           <fieldset><legend>Hur vill du få maten?</legend><div className="delivery-options delivery-handoff">{Object.entries(handoffTypes).map(([value, label]) => <label key={value}><input type="radio" name="handoff" checked={draft.handoff === value} onChange={() => change("handoff", value as DeliveryAddress["handoff"])} /><span>{label}</span></label>)}</div></fieldset>
           <label className="delivery-check"><input type="checkbox" checked={remember} onChange={event => { setRemember(event.target.checked); setReplace(false); }} /><span>Kom ihåg min adress till nästa gång</span></label>
-          <p className="delivery-help">Sparas bara i den här webbläsaren i 30 dagar, inte på ett konto. Använd inte på en delad enhet. Portkod och övrig information sparas bara i denna kassa. Du kan ta bort den sparade adressen här.</p>
+          <p className="delivery-help">Sparas på ditt konto. Portkod och övrig information används bara för denna beställning.</p>
           {remember && hasSaved ? <label className="delivery-check"><input type="checkbox" checked={replace} onChange={event => setReplace(event.target.checked)} /><span>Ersätt min tidigare sparade adress</span></label> : null}
           {remember && hasSaved && !replace ? <p className="delivery-help">Din tidigare sparade adress behålls. Den nya används bara i denna kassa.</p> : null}
         </div>
-        <div className="delivery-actions"><button type="submit" className="delivery-primary">Bekräfta adress och fortsätt</button></div>
+        <div className="delivery-actions"><button type="submit" className="delivery-primary" disabled={saving}>Bekräfta adress och fortsätt</button></div>
       </form>
     </aside>
   </div>, document.body);

@@ -72,7 +72,7 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
       if (attempt.current?.signature !== signature) attempt.current = previous?.signature === signature ? previous : { signature, id: crypto.randomUUID() };
       sessionStorage.setItem("alibaba.mock-order-attempt", JSON.stringify(attempt.current));
       const order = await createTestOrder({ requestId: attempt.current.id, method, orderType, lines: displayLines,
-        delivery: deliveryAddress ? { address: `${deliveryAddress.street}, ${deliveryAddress.postalCode} ${deliveryAddress.city}`, instructions: [deliveryAddress.apartment, deliveryAddress.floor].filter(Boolean).join(", ") } : undefined });
+        delivery: deliveryAddress ? { address: `${deliveryAddress.street}, ${deliveryAddress.postalCode} ${deliveryAddress.city}`, instructions: [deliveryAddress.apartment && `Lägenhet ${deliveryAddress.apartment}`, deliveryAddress.floor && `Våning ${deliveryAddress.floor}`, deliveryAddress.entranceCode && `Portkod ${deliveryAddress.entranceCode}`, deliveryAddress.instructions].filter(Boolean).join(", ") } : undefined });
       cart.consume(displayLines);
       navigate(`/demo/order/${encodeURIComponent(order.reference)}`);
     } catch (error) {

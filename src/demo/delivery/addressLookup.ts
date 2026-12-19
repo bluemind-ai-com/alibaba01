@@ -6,10 +6,10 @@ export function approvedLookupPath(path: unknown): string | null {
   return typeof path === "string" && /^\/api\/[a-zA-Z0-9/_-]+$/.test(path) ? path : null;
 }
 
-export async function lookupAddress(path: string, coordinates: { latitude: number; longitude: number }, signal: AbortSignal): Promise<AddressSuggestion> {
+export async function lookupAddress(path: string, coordinates: { latitude: number; longitude: number }, signal: AbortSignal, request: typeof fetch = fetch): Promise<AddressSuggestion> {
   if (!approvedLookupPath(path) || !Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude)
     || Math.abs(coordinates.latitude) > 90 || Math.abs(coordinates.longitude) > 180) throw new Error("Invalid lookup configuration");
-  const response = await fetch(path, { method: "POST", credentials: "same-origin", cache: "no-store", signal,
+  const response = await request(path, { method: "POST", credentials: "same-origin", cache: "no-store", signal,
     headers: { "Content-Type": "application/json" }, body: JSON.stringify(coordinates) });
   if (!response.ok) throw new Error("Address lookup unavailable");
   const data: unknown = await response.json();
