@@ -118,17 +118,17 @@ export function navigate(href: string) {
   renderNavigation(() => history.pushState({ demoNavigation: true, previousEntryValid, previousValidUrl, ...(url.hash ? {} : { scrollY: 0 }) }, "", url), url.pathname);
 }
 
-export function goBackFromError() {
+export function goBackFromError(fallback = "/") {
   const candidate = history.state?.previousValidUrl || document.referrer;
   try {
     const previous = new URL(candidate);
-    if (isInternalRoute(previous) && previous.href !== location.href) {
+    if (isInternalRoute(previous) && previous.href !== location.href && !(fallback === "/menu" && previous.pathname === "/")) {
       if (history.state?.previousEntryValid) history.back();
       else navigate(previous.href);
       return;
     }
   } catch { /* Direct visits have no known valid previous page. */ }
-  navigate("/");
+  navigate(fallback);
 }
 
 export function installNavigation() {
