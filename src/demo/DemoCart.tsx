@@ -17,7 +17,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
   const accountRef = useRef<string | null>(null);
   const pendingRef = useRef<CartMutation[]>([]);
   const generationRef = useRef(0);
-  const syncingRef = useRef(false);
+  const syncingRef = useRef<number | null>(null);
   const readyRef = useRef(true);
   const cacheWriteRef = useRef<Promise<void>>(Promise.resolve());
 
@@ -32,9 +32,9 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
 
   const synchronize = useCallback(async () => {
     const account = accountRef.current;
-    if (!account || isCustomerPreview() || syncingRef.current) return;
-    syncingRef.current = true;
     const generation = generationRef.current;
+    if (!account || isCustomerPreview() || syncingRef.current === generation) return;
+    syncingRef.current = generation;
     try {
       const response = await customerRequest("/my/cart");
       if (!response.ok) throw new Error("Cart unavailable");
@@ -53,7 +53,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
       await cache();
       setSyncError(false);
     } catch { if (generation === generationRef.current) setSyncError(true); }
-    finally { syncingRef.current = false; }
+    finally { if (syncingRef.current === generation) syncingRef.current = null; }
   }, [cache, showLines]);
 
   const activateCustomer = useCallback((email: string | null) => {
@@ -61,7 +61,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
     const generation = ++generationRef.current;
     accountRef.current = email;
     pendingRef.current = [];
-    syncingRef.current = false;
+    syncingRef.current = null;
     setSyncError(false);
     if (!email || isCustomerPreview()) {
       showLines(guestCart());
