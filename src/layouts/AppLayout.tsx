@@ -52,6 +52,8 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [customerEmail, setCustomerEmail] = useState<string | null>(null);
   const [customerReady, setCustomerReady] = useState(false);
+  const [customerSessionError, setCustomerSessionError] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const menuRef = useRef<HTMLElement>(null);
   const cartRef = useRef<HTMLElement>(null);
@@ -78,7 +80,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
 
   useEffect(() => {
     let active = true;
-    currentCustomer().then(profile => { if (active) { setCustomerEmail(profile?.email ?? null); setCustomerReady(true); if (profile && location.pathname === "/") navigate("/menu"); } });
+    currentCustomer().then(profile => { if (active) { setCustomerEmail(profile?.email ?? null); setCustomerSessionError(false); setCustomerReady(true); if (profile && location.pathname === "/") navigate("/menu"); } }).catch(() => { if (active) setCustomerSessionError(true); });
     return () => { active = false; };
   }, []);
 
@@ -248,13 +250,14 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
             </a>
           ) : null}
           <button type="button" onClick={() => {
-            if (customerEmail) { signOut().then(() => { setCustomerEmail(null); navigate("/"); }); setIsMenuOpen(false); }
+            if (customerEmail) { setLogoutError(false); signOut().then(() => { setCustomerEmail(null); setIsMenuOpen(false); navigate("/"); }).catch(() => setLogoutError(true)); }
             else { setCheckoutAfterAuth(false); openAuthSheet("login"); }
           }}>
             <span className="side-menu-icon">{customerEmail ? <LogOut aria-hidden="true" size={21} strokeWidth={1.8} /> : <LogIn aria-hidden="true" size={21} strokeWidth={1.8} />}</span>
             <span>{customerEmail ? "Logga ut" : "Logga in"}</span>
             <ChevronRight className="menu-item-arrow" aria-hidden="true" size={18} strokeWidth={1.8} />
           </button>
+          {logoutError ? <p role="alert">Det gick inte att logga ut. Kontrollera anslutningen och försök igen.</p> : null}
         </nav>
 
         {sideMenuHighlights.some(item => item.enabled) && <section className="side-discovery" aria-labelledby="side-discovery-title">
@@ -326,7 +329,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
             setCustomerEmail(user.email);
             setCustomerReady(true);
             return { ok: true };
-          } catch { return { ok: false, reason: mode === "login" ? "invalid_credentials" : "error" }; }
+          } catch (reason) { return { ok: false, reason: mode === "login" && reason instanceof Error && reason.message === "Inloggningen misslyckades. Försök igen." ? "invalid_credentials" : "error" }; }
         }}
         onAuthenticated={() => { closeAuth(); navigate("/menu"); }}
         onGoogleChallenge={googleChallenge}
@@ -346,7 +349,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
       />
 
       <main className={pageClass("app-main")} inert={isAuthOpen}>
-        <PageBoundary key={currentPath}>{!customerReady ? <div className="customer-session-loading" role="status" aria-label="Kontrollerar inloggning"><span className="customer-session-spinner" /></div> : customerProtectedPath && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : customerEmail && currentPath === "/cart" ? <CustomerCartPage /> : customerEmail && currentPath === "/notifications" ? <CustomerNotificationsPage /> : children}</PageBoundary>
+        <PageBoundary key={currentPath}>{!customerReady ? <div className="customer-session-loading" role="status" aria-label="Kontrollerar inloggning">{customerSessionError ? <><p>Inloggningen kunde inte kontrolleras. Kontrollera anslutningen och försök igen.</p><button type="button" onClick={() => { setCustomerSessionError(false); currentCustomer().then(profile => { setCustomerEmail(profile?.email ?? null); setCustomerReady(true); }).catch(() => setCustomerSessionError(true)); }}>Försök igen</button></> : <span className="customer-session-spinner" />}</div> : customerProtectedPath && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : customerEmail && currentPath === "/cart" ? <CustomerCartPage /> : customerEmail && currentPath === "/notifications" ? <CustomerNotificationsPage /> : children}</PageBoundary>
       </main>
       {customerEmail && !isAuthOpen && !isCartOpen && !isMenuOpen && !keyboardVisible && currentPath !== "/demo/checkout" ? <nav className="customer-bottom-nav" aria-label="Kundnavigation" style={{ "--active-tab": activeCustomerTab } as CSSProperties}>
         <span className="customer-nav-indicator" aria-hidden="true">
