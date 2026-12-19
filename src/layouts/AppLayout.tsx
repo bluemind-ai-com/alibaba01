@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { navigate, restorePagePosition, useLocation } from "../navigation";
+import { navigate, replaceRoute, restorePagePosition, useLocation } from "../navigation";
 import { PageBoundary } from "../components/PageBoundary";
 import { CustomerSessionContext } from "../components/ErrorPage";
 import { CartDrawerContent } from "../components/CartDrawerContent";
@@ -100,7 +100,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
 
   useEffect(() => {
     let active = true;
-    currentCustomer().then(profile => { if (active) { demoCart?.activateCustomer(profile?.email ?? null); setCustomerEmail(profile?.email ?? null); setCustomerSessionError(false); setCustomerReady(true); if (profile && location.pathname === "/") navigate("/menu"); } }).catch(() => { if (active) setCustomerSessionError(true); });
+    currentCustomer().then(profile => { if (active) { demoCart?.activateCustomer(profile?.email ?? null); setCustomerEmail(profile?.email ?? null); setCustomerSessionError(false); setCustomerReady(true); if (profile && location.pathname === "/") replaceRoute("/menu"); } }).catch(() => { if (active) setCustomerSessionError(true); });
     return () => { active = false; };
   }, []);
 
@@ -234,7 +234,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         aria-label="Navigationsmeny"
       >
         <div className="side-menu-hero">
-          <img className="side-menu-logo" src="/assets/alibaba-logo-transparent.png" alt="Alibaba" width="60" height="60" />
+          <img className="side-menu-logo" src="/assets/alibaba-logo-transparent.webp" alt="Alibaba" width="60" height="60" />
           <button
             className="side-menu-close"
             type="button"

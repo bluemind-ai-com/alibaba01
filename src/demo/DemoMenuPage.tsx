@@ -95,6 +95,8 @@ export function DemoMenuPage() {
     let frame = 0;
     const update = () => {
       frame = 0;
+      const tabs = tabsRef.current;
+      if (tabs) tabs.classList.toggle("is-stuck", tabs.getBoundingClientRect().top <= (parseFloat(getComputedStyle(tabs).top) || 0) + 1);
       if (scrollingRef.current) return;
       const threshold = (tabsRef.current?.getBoundingClientRect().bottom ?? 110) + 24;
       const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-menu-section]"));
@@ -158,8 +160,8 @@ export function DemoMenuPage() {
     setActiveCategory(slug);
     window.history.replaceState(window.history.state, "", `#${slug}`);
     const start = window.scrollY;
-    const header = document.querySelector<HTMLElement>(".app-header")?.getBoundingClientRect().height ?? 56;
-    const target = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, start + section.getBoundingClientRect().top - header - tabs.offsetHeight - 8));
+    const stickyTop = parseFloat(getComputedStyle(tabs).top) || 0;
+    const target = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, start + section.getBoundingClientRect().top - stickyTop - tabs.offsetHeight - 8));
     const distance = target - start;
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.min(650, Math.max(400, 400 + Math.abs(distance) * .035));
     document.documentElement.style.scrollBehavior = "auto";

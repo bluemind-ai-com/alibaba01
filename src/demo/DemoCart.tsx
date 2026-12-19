@@ -35,6 +35,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
     const generation = generationRef.current;
     if (!account || isCustomerPreview() || syncingRef.current === generation) return;
     syncingRef.current = generation;
+    let succeeded = false;
     try {
       const response = await customerRequest("/my/cart");
       if (!response.ok) throw new Error("Cart unavailable");
@@ -49,11 +50,19 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
         pendingRef.current = pendingRef.current.slice(1);
         await cache();
       }
-      showLines(remote);
-      await cache();
+      // A new local edit may arrive during the last cache write above.
+      // Never replace that optimistic state with an older server snapshot.
+      if (!pendingRef.current.length) {
+        showLines(remote);
+        await cache();
+      }
       setSyncError(false);
+      succeeded = true;
     } catch { if (generation === generationRef.current) setSyncError(true); }
-    finally { if (syncingRef.current === generation) syncingRef.current = null; }
+    finally {
+      if (syncingRef.current === generation) syncingRef.current = null;
+      if (succeeded && generation === generationRef.current && pendingRef.current.length) queueMicrotask(() => void synchronize());
+    }
   }, [cache, showLines]);
 
   const activateCustomer = useCallback((email: string | null) => {

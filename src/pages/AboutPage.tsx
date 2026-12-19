@@ -19,7 +19,7 @@ const cards = [
   {
     title: "Vår historia", icon: History,
     content: <>
-      <img className="about-logo" src="/assets/alibaba-logo-transparent.png" alt="Alibaba" width="140" height="140" />
+      <img className="about-logo" src="/assets/alibaba-logo-transparent.webp" alt="Alibaba" width="140" height="140" />
       <h3>Sedan 2017</h3>
       <p>Vi började med en liten restaurang 2017. Tack vare våra gästers förtroende och Alibabas framgång flyttade vi till större lokaler, och vi fortsätter att utvecklas varje dag.</p>
     </>,
@@ -52,7 +52,7 @@ const cards = [
   {
     title: "Upptäck vår meny", icon: Utensils,
     content: <div className="about-invitation">
-      <img className="about-logo" src="/assets/alibaba-logo-transparent.png" alt="Alibaba" width="140" height="140" />
+      <img className="about-logo" src="/assets/alibaba-logo-transparent.webp" alt="Alibaba" width="140" height="140" />
       <p>Sedan 2017… och vår historia fortsätter.</p>
       <a className="about-menu-link" href="/menu">Upptäck menyn <ArrowRight size={18} aria-hidden="true" /></a>
     </div>,

@@ -10,7 +10,7 @@ export function HomePage() {
       <section aria-labelledby="home-title">
         <div>
           <h1 id="home-title">
-            <img className="home-logo" src="/assets/alibaba-logo-transparent.png" alt="" width="1280" height="1280" />
+            <img className="home-logo" src="/assets/alibaba-logo-transparent.webp" alt="" width="1254" height="1254" />
             <span className="home-restaurant-name">Alibaba Restaurang</span>
           </h1>
           <p className="home-description" dir={dir}>{t("home.description")}</p>

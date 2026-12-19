@@ -37,6 +37,14 @@ export function replacePageUrl(url: URL) {
   renderedLocation = location.href;
 }
 
+export function replaceRoute(href: string) {
+  const url = new URL(href, location.href);
+  if (!isInternalRoute(url)) return;
+  history.replaceState({ ...history.state, scrollY: 0 }, "", url);
+  renderedLocation = location.href;
+  window.dispatchEvent(new Event(navigationEvent));
+}
+
 function rememberScroll(persist = false) {
   // Modal scroll locks temporarily move the document; those are not page positions.
   if (renderedLocation === location.href && document.body.style.position !== "fixed") {
