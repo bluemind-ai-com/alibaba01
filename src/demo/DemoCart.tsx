@@ -57,6 +57,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
       if (!pendingRef.current.length) {
         showLines(remote);
         await cache();
+        if (!remote.length) sessionStorage.removeItem("alibaba.mock-order-attempt");
       }
       setSyncError(false);
       succeeded = true;

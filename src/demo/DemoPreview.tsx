@@ -4,9 +4,8 @@ import { DemoCartProvider } from "./DemoCart";
 import { DemoMenuPage } from "./DemoMenuPage";
 import { DemoFlowProvider } from "./DemoFlow";
 import { DemoProductPage } from "./DemoProductPage";
-import { OrderUnavailable } from "./OrderUnavailable";
+import { TestOrderTracking } from "./TestOrderTracking";
 import { DemoCheckoutPage } from "./DemoCheckoutPage";
-import { MockOrderConfirmation } from "./MockOrderConfirmation";
 import { backToMenu, navigate, useDemoPath, withOrderType } from "./navigation";
 import "./demoOrdering.css";
 
@@ -18,12 +17,13 @@ function DemoRoutes() {
   const path = useDemoPath();
   const productMatch = path.match(/^\/menu\/product\/([^/]+)$/);
   const orderMatch = path.match(/^\/demo\/order\/([^/]+)$/);
-  const simulationConfirmation = path === "/demo/payment-simulation/confirmation";
   const simulationCheckout = path === "/demo/payment-simulation";
-  const ordering = Boolean(productMatch || orderMatch || simulationConfirmation || simulationCheckout || path === "/demo/checkout");
+  const ordering = Boolean(productMatch || orderMatch || simulationCheckout || path === "/demo/checkout");
   let productKey = "";
   try { productKey = productMatch ? decodeURIComponent(productMatch[1]) : ""; } catch { /* Invalid links show the normal missing-product view. */ }
-  const content = simulationConfirmation ? <MockOrderConfirmation /> : productMatch ? <DemoProductPage productKey={productKey} />
-    : orderMatch ? <OrderUnavailable /> : simulationCheckout ? <DemoCheckoutPage simulationOnly /> : path === "/demo/checkout" ? <DemoCheckoutPage /> : path === "/menu" ? <DemoMenuPage /> : pageForPath(path);
+  let orderReference = "";
+  try { orderReference = orderMatch ? decodeURIComponent(orderMatch[1]) : ""; } catch { /* Invalid links cannot match a test order. */ }
+  const content = productMatch ? <DemoProductPage productKey={productKey} />
+    : orderMatch ? <TestOrderTracking reference={orderReference} /> : simulationCheckout ? <DemoCheckoutPage simulationOnly /> : path === "/demo/checkout" ? <DemoCheckoutPage /> : path === "/menu" ? <DemoMenuPage /> : pageForPath(path);
   return <AppLayout currentPath={path} orderingPage={ordering} onBack={ordering ? productMatch ? backToMenu : () => navigate(withOrderType("/menu")) : undefined}>{content}</AppLayout>;
 }
