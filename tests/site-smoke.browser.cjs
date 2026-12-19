@@ -17,18 +17,21 @@ async function check(engine, width, customer) {
           : path.endsWith('/my/cart') ? { lines: [] } : path.endsWith('/my/orders') ? { orders: [] } : {};
       await route.fulfill({ status: customer || !path.endsWith('/auth/refresh') ? 200 : 401, contentType: 'application/json', body: JSON.stringify(data) });
     });
-    for (const path of paths) {
+    for (const path of paths.filter(path => !process.env.TEST_PATH || path === process.env.TEST_PATH)) {
       try {
         await page.goto(`${base}${path}`);
         await page.locator('main h1').first().waitFor({ timeout: 10000 });
-      } catch (error) { throw new Error(`${engine} ${width}px ${customer ? 'customer' : 'guest'} ${path}: ${error.message}`); }
+      } catch (error) {
+        const body = await page.locator('body').innerText().catch(() => '[page unavailable]');
+        throw new Error(`${engine} ${width}px ${customer ? 'customer' : 'guest'} ${path}: ${error.message}; body=${body.slice(0, 300)}; errors=${errors.join('; ')}`);
+      }
       if (path === '/' && customer) assert.equal(new URL(page.url()).pathname, '/menu', `${engine}: restored customer did not reach menu`);
       const geometry = await page.evaluate(() => ({ body: document.body.scrollWidth, viewport: innerWidth, height: document.querySelector('main')?.getBoundingClientRect().height ?? 0 }));
       assert.ok(geometry.body <= geometry.viewport + 1, `${engine} ${width}px ${customer ? 'customer' : 'guest'} ${path}: horizontal overflow ${geometry.body}`);
       assert.ok(geometry.height > 0, `${path}: empty main`);
     }
     assert.deepEqual(errors, [], `${engine} ${width}px ${customer ? 'customer' : 'guest'}: page errors`);
-    console.log(`${engine} ${width}px ${customer ? 'customer' : 'guest'}: ${paths.length} routes PASS`);
+    console.log(`${engine} ${width}px ${customer ? 'customer' : 'guest'}: ${process.env.TEST_PATH ? 1 : paths.length} routes PASS`);
   } finally { await browser.close(); }
 }
 
