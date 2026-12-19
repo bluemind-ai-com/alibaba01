@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronRight, Clock3, PackageCheck, Truck } from "lucide-react";
 import { customerRequest } from "../customerAuth";
+import { displayOrderNumber } from "../orderNumber";
 import { DemoLink } from "../demo/navigation";
 import "./activeOrderBanner.css";
 
 type ActiveOrder = {
   reference: string;
+  order_number?: number | string;
   status: "new" | "preparing" | "ready" | "picked" | "en_route" | "delivered";
   fulfilment: "dine_in" | "pickup" | "delivery";
   preparation_ends_at: string | null;
@@ -57,9 +59,9 @@ export function ActiveOrderBanner({ customerEmail }: { customerEmail: string | n
     : order.fulfilment === "delivery" ? "På väg till dig" : "Din beställning är klar!";
   const Icon = order.status === "new" || order.status === "preparing" ? Clock3 : ready ? CheckCircle2 : order.fulfilment === "delivery" ? Truck : PackageCheck;
 
-  return <DemoLink className={`active-order-banner${ready ? " active-order-banner--ready" : ""}`} href={`/demo/order/${encodeURIComponent(order.reference)}`} aria-label={`${order.reference}, ${status}. Följ din beställning`}>
+  return <DemoLink className={`active-order-banner${ready ? " active-order-banner--ready" : ""}`} href={`/demo/order/${encodeURIComponent(order.reference)}`} aria-label={`${displayOrderNumber(order.order_number, order.reference)}, ${status}. Följ din beställning`}>
     <Icon size={22} aria-hidden="true" />
-    <span className="active-order-banner__copy"><strong>{order.reference}</strong><span>{status}</span></span>
+    <span className="active-order-banner__copy"><strong>{displayOrderNumber(order.order_number, order.reference)}</strong><span>{status}</span></span>
     {order.status === "preparing" && remaining !== null && Number.isFinite(remaining) ? <span className="active-order-banner__time">{remaining} min</span> : null}
     <ChevronRight size={20} aria-hidden="true" />
   </DemoLink>;

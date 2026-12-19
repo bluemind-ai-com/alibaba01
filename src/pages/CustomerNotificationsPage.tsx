@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { customerRequest } from "../customerAuth";
+import { displayOrderNumber } from "../orderNumber";
 
-type TestEvent = { id: number; status: string; created_at: string; reference: string; fulfilment: string };
+type TestEvent = { id: number; status: string; created_at: string; reference: string; order_number?: number | string; fulfilment: string };
 
 function eventText(event: TestEvent) {
   if (event.status === "preparing") return "Din beställning har bekräftats och tillagas.";
@@ -31,7 +32,7 @@ export function CustomerNotificationsPage() {
   return <section className="customer-tab-page customer-notifications-page">
     <h1>Aviseringar</h1>
     {available && events.length ? <ul className="account-order-list">{events.map(event => <li key={event.id}>
-      <a href={`/demo/order/${encodeURIComponent(event.reference)}`}>{event.reference} · {eventText(event)}</a>
+      <a href={`/demo/order/${encodeURIComponent(event.reference)}`}>{displayOrderNumber(event.order_number, event.reference)} · {eventText(event)}</a>
       <span>{new Date(event.created_at).toLocaleString("sv-SE")}</span>
     </li>)}</ul> : <div className="customer-tab-empty" role="status">{available === null ? "Hämtar aviseringar…" : available ? "Inga aviseringar" : "Aviseringar är inte tillgängliga ännu."}</div>}
   </section>;

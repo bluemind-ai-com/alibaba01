@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, Camera, ChevronRight, ClipboardList, Heart, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
 import { currentCustomer, customerAvatar, customerOrders, customerRequest, peekCustomerProfile, removeCustomerAvatar, saveCustomerProfile, sendCustomerComplaint, signOut, uploadCustomerAvatar } from "../customerAuth";
+import { displayOrderNumber } from "../orderNumber";
 import "../styles/account.css";
 
 const sections = [
@@ -15,7 +16,7 @@ const sections = [
 
 type Profile = NonNullable<Awaited<ReturnType<typeof currentCustomer>>> & { phone?: string | null };
 type Order = { id: string; order_number: number; status: string; total_ore: number; currency: string; created_at: string };
-type TestOrder = { reference: string; status: string; created_at: string };
+type TestOrder = { reference: string; order_number?: number | string; status: string; created_at: string };
 
 export function AccountPage({ path }: { path: string }) {
   const section = sections.find(item => item.path === path);
@@ -142,7 +143,7 @@ export function AccountPage({ path }: { path: string }) {
       {profileStatus ? <p className="account-save-status" role="status">{profileStatus}</p> : null}
     </form></> : null}
     {section?.path === "/account/orders" && !loading && !error && testOrders.length > 0 ? <ul className="account-order-list">
-      {testOrders.map(order => <li key={order.reference}><a href={`/demo/order/${encodeURIComponent(order.reference)}`}>{order.reference} · Testläge</a><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span></li>)}
+      {testOrders.map(order => <li key={order.reference}><a href={`/demo/order/${encodeURIComponent(order.reference)}`}>{displayOrderNumber(order.order_number, order.reference)} · Testläge</a><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span></li>)}
     </ul> : null}
     {section?.path === "/account/orders" && !loading && !error ? previousOrders.length ? <ul className="account-order-list">
       {previousOrders.map(order => <li key={order.id}><span>#{order.order_number}</span><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span><button type="button" disabled title="Tillgängligt när beställningsfunktionen är klar">Beställ igen</button></li>)}

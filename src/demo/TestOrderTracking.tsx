@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { customerRequest } from "../customerAuth";
+import { displayOrderNumber } from "../orderNumber";
 import { DemoLink } from "./navigation";
 import "./testOrderTracking.css";
 
 type TestOrder = {
   reference: string;
+  order_number?: number | string;
   status: "new" | "preparing" | "ready" | "picked" | "en_route" | "delivered";
   fulfilment: "dine_in" | "pickup" | "delivery";
   preparation_minutes: number | null;
@@ -66,7 +68,7 @@ export function TestOrderTracking({ reference }: { reference: string }) {
     {order ? <>
       <div className="test-order-overview">
         <div className="test-order-summary">
-          <p className="test-order-reference" aria-label={`Ordernummer ${order.reference}`} title={order.reference}>#{order.reference.slice(-8)}</p>
+          <p className="test-order-reference" aria-label={`Ordernummer ${displayOrderNumber(order.order_number, order.reference)}`}>{displayOrderNumber(order.order_number, order.reference)}</p>
           <div className="test-order-status" role="status" aria-live="polite">
             {order.status === "new" ? <LoaderCircle className="demo-spinner" size={22} aria-hidden="true" /> : null}
             <strong>{statusText(order)}</strong>
