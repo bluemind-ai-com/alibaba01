@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const base = process.env.TEST_SITE || 'http://127.0.0.1:5199';
 
 (async () => {
   const browser = await pw[process.env.TEST_ENGINE || 'chromium'].launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) });
@@ -20,7 +21,7 @@ const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         : path.endsWith('/my/profile') ? { profile: { email: 'cached@example.invalid', display_name: 'Cached Customer' } } : {};
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
     });
-    await page.goto('http://127.0.0.1:5199/');
+    await page.goto(`${base}/`);
     await page.evaluate(async () => {
       const request = indexedDB.open('alibaba-customer-cart', 1);
       await new Promise((resolve, reject) => {
@@ -39,9 +40,12 @@ const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     });
     delayCart = true;
     await page.reload();
-    await page.goto('http://127.0.0.1:5199/cart');
+    await page.goto(`${base}/cart`);
     await page.locator('.customer-cart-items li').waitFor();
     assert.equal(await page.locator('.customer-cart-controls output').innerText(), '2');
+    assert.equal(await page.locator('.customer-cart-quantity').evaluate(element => getComputedStyle(element).borderRadius), '999px');
+    assert.equal(await page.locator('.customer-cart-checkout button').innerText(), 'Till kassan');
+    assert.equal(await page.locator('.customer-cart-checkout button').isDisabled(), true);
     assert.equal(await page.getByText('Hämtar din varukorg…').count(), 0);
     assert.ok(cartRequests >= 1);
     const requestsAfterLoad = cartRequests;
@@ -57,6 +61,7 @@ const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.getByRole('button', { name: 'Försök igen' }).click();
     await page.getByRole('button', { name: 'Försök igen' }).waitFor({ state: 'hidden' });
     assert.equal(await page.locator('.customer-cart-controls output').innerText(), '2');
+    assert.equal(await page.locator('.customer-cart-checkout button').isEnabled(), true);
     console.log('cached cart, delayed API, retry, and navigation: PASS');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

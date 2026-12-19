@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const base = process.env.TEST_SITE || 'http://127.0.0.1:5199';
 
 (async () => {
   const browser = await pw[process.env.TEST_ENGINE || 'chromium'].launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) });
@@ -14,7 +15,7 @@ const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
           : path.endsWith('/my/cart') ? { lines: [] } : {};
         await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
       });
-      await page.goto('http://127.0.0.1:5199/missing-page');
+      await page.goto(`${base}/missing-page`);
       await page.getByRole('heading', { name: 'Sidan kunde inte hittas' }).waitFor();
       await page.getByRole('button', { name: customer ? 'Till menyn' : 'Till startsidan' }).waitFor();
       assert.equal(await page.locator('.customer-bottom-nav').count(), customer ? 1 : 0);
@@ -25,6 +26,20 @@ const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       }
       await page.close();
     }
+    const recovery = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    let failed = true;
+    await recovery.route(/\/assets\/DemoPreview-[^/]+\.js(?:\?.*)?$/, route => {
+      if (failed) {
+        return route.fulfill({ status: 503, contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body: '' });
+      }
+      return route.continue();
+    });
+    await recovery.goto(`${base}/menu`);
+    await recovery.getByRole('heading', { name: 'Hoppsan! Något gick fel.' }).waitFor();
+    failed = false;
+    await recovery.getByRole('button', { name: 'Försök igen' }).click();
+    await recovery.locator('.demo-menu').waitFor();
+    await recovery.close();
     console.log('guest and authenticated error layouts: PASS');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
