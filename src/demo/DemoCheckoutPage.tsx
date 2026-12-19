@@ -103,7 +103,7 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
           </label>)}
         </fieldset>
         {method === "visa" || method === "mastercard" ? <CardPaymentPreview brand={method} /> : method ? <section className="checkout-card-preview" aria-label={`${paymentLabels[method]} i testläge`}><h2>{paymentLabels[method]} · Testläge</h2><p className="demo-muted">Ingen betalningsapp öppnas och inga pengar dras.</p></section> : null}
-        {simulationOnly ? <p className="demo-muted checkout-demo-status">{access === "checking" ? "Kontrollerar testläget…" : access === "linked" ? "Testläge · Beställningen sparas separat och visas i Orders. Ingen riktig betalning görs." : "Testläget är inte tillgängligt för detta konto. Ingen beställning har skapats."}</p> : <p className="demo-muted checkout-demo-status">Beställning och betalning är inte tillgängliga just nu. <DemoLink href="/demo/payment-simulation">Testa betalflödet</DemoLink></p>}
+        {simulationOnly ? <p className="demo-muted checkout-demo-status">{access === "checking" ? "Kontrollerar testläget…" : access === "linked" ? "Testläge · Betalningen simuleras utan att några pengar dras." : "Beställning och betalning är inte tillgängliga för detta konto ännu."}</p> : null}
         {paymentError ? <p className="demo-muted checkout-demo-status" role="alert">{paymentError}</p> : null}
         <button className="demo-primary" type="button" disabled={!simulationOnly || access !== "linked" || processing || cart.verifying || cart.syncError || !cart.count || !method || !orderType || (orderType === "delivery" && !deliveryAddress)} onClick={completeSimulation}>
           <Wallet size={19} />{processing ? "Behandlar testbetalning…" : "Slutför beställning"}

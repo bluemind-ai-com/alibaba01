@@ -1,0 +1,13 @@
+.test-order-tracking { max-width: 680px; margin-inline: auto; text-align: center; }
+.test-order-reference { margin: 30px 0 12px; color: #4a2818; font-size: 19px; font-weight: 700; }
+.test-order-status { display: grid; justify-items: center; gap: 12px; margin: 24px auto; color: #4a2818; font-size: 20px; }
+.test-order-clock { position: relative; width: 220px; height: 220px; margin: 30px auto; }
+.test-order-clock svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.test-order-clock circle { fill: none; stroke: #e8ded3; stroke-width: 9; }
+.test-order-clock circle + circle { stroke: #4a2818; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.test-order-clock span { position: absolute; inset: 0; display: grid; place-content: center; color: #4a2818; }
+.test-order-clock strong { font-size: 58px; line-height: 1; }
+.test-order-clock small { margin-top: 5px; font-size: 15px; }
+.test-order-game { display: grid; place-content: center; gap: 6px; min-height: 130px; margin: 28px 0; border: 1px solid #dfd2c3; border-radius: 8px; background: #fff; color: #4a2818; }
+.test-order-game span { color: #76675b; font-size: 14px; }
+.test-order-announcement { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 16px; right: 16px; z-index: 80; max-width: 480px; margin: auto; padding: 14px; border: 1px solid #dfd2c3; border-radius: 8px; background: #fff; color: #4a2818; box-shadow: 0 8px 24px #29180f24; }

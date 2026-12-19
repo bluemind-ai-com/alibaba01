@@ -14,15 +14,15 @@ const site = process.env.TEST_SITE || 'http://127.0.0.1:5199';
     });
     await page.goto(site);
     await page.evaluate(() => sessionStorage.setItem('alibaba.preview.demo-cart.v2', JSON.stringify([{ productKey: 'demo:offers:shawarma-menu', quantity: 2, selections: {} }])));
-    await page.goto(`${site}/demo/payment-simulation`);
+    await page.goto(`${site}/demo/checkout`);
     await page.getByRole('heading', { name: 'Kassan' }).waitFor();
-    await page.getByText('Testläget är inte tillgängligt för detta konto. Ingen beställning har skapats.').waitFor();
+    await page.getByText('Beställning och betalning är inte tillgängliga för detta konto ännu.').waitFor();
     await page.getByRole('radio', { name: 'Hämta själv' }).check();
     for (const method of ['swish', 'apple', 'google', 'visa', 'mastercard']) {
       await page.locator(`input[name="payment-method"][value="${method}"]`).check();
       assert.equal(await page.getByRole('button', { name: 'Slutför beställning' }).isDisabled(), true);
     }
-    assert.equal(new URL(page.url()).pathname, '/demo/payment-simulation');
+    assert.equal(new URL(page.url()).pathname, '/demo/checkout');
     assert.equal(paymentRequests.includes('/api/v1/my/mock-payments'), false);
     console.log('Unauthorized mock checkout cannot show success or create an order: PASS');
   } finally { await browser.close(); }
