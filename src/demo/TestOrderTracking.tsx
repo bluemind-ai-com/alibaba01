@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { customerRequest } from "../customerAuth";
 import { DemoLink } from "./navigation";
 import "./testOrderTracking.css";
@@ -62,20 +62,25 @@ export function TestOrderTracking({ reference }: { reference: string }) {
 
   return <section className="demo-ordering test-order-tracking" aria-labelledby="test-order-heading">
     <h1 id="test-order-heading">Följ din beställning</h1>
-    <p className="demo-muted">Testläge · Ingen riktig betalning har gjorts.</p>
+    <span className="test-order-mode">Testläge</span>
     {order ? <>
-      <p className="test-order-reference">{order.reference}</p>
-      <div className="test-order-status" role="status" aria-live="polite">
-        {order.status === "new" ? <LoaderCircle className="demo-spinner" size={32} aria-hidden="true" /> : <Check size={32} aria-hidden="true" />}
-        <strong>{statusText(order)}</strong>
+      <div className="test-order-overview">
+        <div className="test-order-summary">
+          <p className="test-order-reference" aria-label={`Ordernummer ${order.reference}`} title={order.reference}>#{order.reference.slice(-8)}</p>
+          <div className="test-order-status" role="status" aria-live="polite">
+            {order.status === "new" ? <LoaderCircle className="demo-spinner" size={22} aria-hidden="true" /> : null}
+            <strong>{statusText(order)}</strong>
+          </div>
+        </div>
+        {preparing && remaining !== null ? <div className="test-order-clock" role="timer" aria-label={`${Math.ceil(remaining / 60)} minuter kvar`}>
+          <svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="68" /><circle cx="80" cy="80" r="68" style={{ strokeDasharray: `${2 * Math.PI * 68}`, strokeDashoffset: `${2 * Math.PI * 68 * (1 - fraction)}` }} /></svg>
+          <span><strong>{Math.ceil(remaining / 60)}</strong><small>min kvar</small></span>
+        </div> : null}
       </div>
-      {preparing && remaining !== null ? <div className="test-order-clock" role="timer" aria-label={`${Math.ceil(remaining / 60)} minuter kvar`}>
-        <svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="68" /><circle cx="80" cy="80" r="68" style={{ strokeDasharray: `${2 * Math.PI * 68}`, strokeDashoffset: `${2 * Math.PI * 68 * (1 - fraction)}` }} /></svg>
-        <span><strong>{Math.ceil(remaining / 60)}</strong><small>min kvar</small></span>
-      </div> : preparing ? <p>Förberedelsetiden uppdateras. Försök igen om en stund.</p> : null}
+      {preparing && remaining === null ? <p>Förberedelsetiden uppdateras. Försök igen om en stund.</p> : null}
       <div className="test-order-game"><strong>Alibaba Food Catch</strong><span>Kommer snart</span></div>
     </> : <p role="status">{error ? "Beställningen kunde inte hämtas. Försök igen senare." : "Hämtar beställningen…"}</p>}
     {announcement && <p className="test-order-announcement" role="alert" onClick={() => setAnnouncement("")}>{announcement}</p>}
-    <DemoLink className="demo-primary" href="/menu">Till menyn</DemoLink>
+    <DemoLink className="test-order-menu-link" href="/menu">Till menyn</DemoLink>
   </section>;
 }
