@@ -6,6 +6,7 @@ import { CustomerSessionContext } from "../components/ErrorPage";
 import { CartDrawerContent } from "../components/CartDrawerContent";
 import { CustomerCartPage } from "../pages/CustomerCartPage";
 import { CustomerNotificationsPage } from "../pages/CustomerNotificationsPage";
+import { ActiveOrderBanner } from "../components/ActiveOrderBanner";
 import { AuthBottomSheet } from "../components/AuthBottomSheet";
 import { currentCustomer, googleChallenge, register, signIn, signInWithGoogle, signOut } from "../customerAuth";
 import { BagAnimationContext, useBagAnimation } from "../components/BagAnimation";
@@ -381,6 +382,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         returnFocusRef={menuTriggerRef}
       />
 
+      {customerEmail && (currentPath === "/menu" || currentPath === "/cart" || currentPath === "/notifications" || currentPath.startsWith("/account")) ? <ActiveOrderBanner customerEmail={customerEmail} /> : null}
       <main className={pageClass("app-main")} inert={isAuthOpen}>
         <CustomerSessionContext.Provider value={Boolean(customerEmail)}><PageBoundary key={currentPath}>{!customerReady ? <div className="customer-session-loading" role="status" aria-label="Kontrollerar inloggning">{customerSessionError ? <><p>Inloggningen kunde inte kontrolleras. Kontrollera anslutningen och försök igen.</p><button type="button" onClick={() => { setCustomerSessionError(false); currentCustomer().then(profile => { setCustomerEmail(profile?.email ?? null); setCustomerReady(true); }).catch(() => setCustomerSessionError(true)); }}>Försök igen</button></> : <span className="customer-session-spinner" />}</div> : customerProtectedPath && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : customerEmail && currentPath === "/cart" ? <CustomerCartPage /> : customerEmail && currentPath === "/notifications" ? <CustomerNotificationsPage /> : children}</PageBoundary></CustomerSessionContext.Provider>
       </main>

@@ -1,0 +1,9 @@
+.active-order-banner { position: sticky; top: env(safe-area-inset-top); z-index: 28; display: flex; align-items: center; gap: 12px; width: min(100% - 32px, 760px); min-height: 60px; margin: env(safe-area-inset-top) auto 0; padding: 10px 14px; border-radius: 0 0 12px 12px; background: #4a2818; color: #fff; text-decoration: none; box-shadow: 0 3px 10px #29180f1c; }
+.active-order-banner--ready { background: #287044; }
+.active-order-banner__copy { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 13px; line-height: 1.3; }
+.active-order-banner__copy strong { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.active-order-banner__time { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.active-order-banner > svg { flex: none; }
+.active-order-banner:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+@media (min-width: 760px) { .active-order-banner { top: 8px; border-radius: 12px; } }
+.customer-shell:has(.active-order-banner) .demo-category-tabs { top: calc(60px + env(safe-area-inset-top)); }
