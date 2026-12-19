@@ -53,6 +53,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const [customerEmail, setCustomerEmail] = useState<string | null>(null);
   const [customerReady, setCustomerReady] = useState(false);
   const [customerSessionError, setCustomerSessionError] = useState(false);
+  useEffect(() => { if (customerReady) demoCart?.activateCustomer(customerEmail); }, [customerReady, customerEmail]);
   const [logoutError, setLogoutError] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const menuRef = useRef<HTMLElement>(null);
@@ -80,7 +81,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
 
   useEffect(() => {
     let active = true;
-    currentCustomer().then(profile => { if (active) { setCustomerEmail(profile?.email ?? null); setCustomerSessionError(false); setCustomerReady(true); if (profile && location.pathname === "/") navigate("/menu"); } }).catch(() => { if (active) setCustomerSessionError(true); });
+    currentCustomer().then(profile => { if (active) { demoCart?.activateCustomer(profile?.email ?? null); setCustomerEmail(profile?.email ?? null); setCustomerSessionError(false); setCustomerReady(true); if (profile && location.pathname === "/") navigate("/menu"); } }).catch(() => { if (active) setCustomerSessionError(true); });
     return () => { active = false; };
   }, []);
 
@@ -326,6 +327,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
           if (mode === "signup" && password !== String(fields.get("passwordConfirmation") ?? "")) return { ok: false, reason: "error" };
           try {
             const user = mode === "login" ? await signIn(email, password) : await register(email, password, email.trim().split("@")[0] || email);
+            demoCart?.activateCustomer(user.email);
             setCustomerEmail(user.email);
             setCustomerReady(true);
             return { ok: true };
@@ -335,6 +337,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         onGoogleChallenge={googleChallenge}
         onGoogleAuthenticate={async credential => {
           const user = await signInWithGoogle(credential);
+          demoCart?.activateCustomer(user.email);
           setCustomerEmail(user.email);
           setCustomerReady(true);
           closeAuth();

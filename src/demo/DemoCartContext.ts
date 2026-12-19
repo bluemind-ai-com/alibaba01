@@ -8,6 +8,9 @@ type DemoCartValue = {
   totalLabel: string;
   totalOre: number;
   lines: DemoLine[];
+  ready: boolean;
+  syncError: boolean;
+  activateCustomer: (email: string | null) => void;
   add: (productKey: string, selections?: Selections, quantity?: number) => boolean;
   changeQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;

@@ -8,10 +8,12 @@ export function CustomerCartPage() {
 
   return <section className="customer-tab-page customer-cart-page">
     <h1>Varukorg</h1>
-    {items.length === 0 ? <div className="customer-tab-empty">
+    {!cart?.ready ? <p role="status">Hämtar din varukorg…</p> : null}
+    {cart?.syncError ? <p role="status">Varukorgen kunde inte synkroniseras. Vi försöker igen när anslutningen fungerar.</p> : null}
+    {cart?.ready && items.length === 0 ? <div className="customer-tab-empty">
       <p>Din varukorg är tom.</p>
       <a href="/menu">Till menyn</a>
-    </div> : <>
+    </div> : cart?.ready ? <>
       <ul className="customer-cart-items" aria-label="Varor i varukorgen">
         {items.map(item => <li key={item.id}>
           <ProductImage src={item.imageUrl} className="product-image" />
@@ -31,6 +33,6 @@ export function CustomerCartPage() {
       </ul>
       <div className="customer-cart-total"><span>Delsumma</span><strong>{cart?.totalLabel}</strong></div>
       <div className="customer-cart-total"><span>Totalt</span><strong>{cart?.totalLabel}</strong></div>
-    </>}
+    </> : null}
   </section>;
 }

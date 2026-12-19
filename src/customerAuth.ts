@@ -75,6 +75,8 @@ async function customerFetch(path: string, init: RequestInit = {}) {
   return response;
 }
 
+export const customerRequest = customerFetch;
+
 async function rejectNonCustomer(token: string) {
   const headers = { "Content-Type": "application/json" };
   await fetch(`${api}/auth/logout`, { method: "POST", credentials: "same-origin", headers: { ...headers, Authorization: `Bearer ${token}` } }).catch(() => undefined);
