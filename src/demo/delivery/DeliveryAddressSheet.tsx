@@ -18,21 +18,10 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
-  const [lookupReady, setLookupReady] = useState(false);
   const request = useRef<AbortController | null>(null);
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
   const keyboardOpen = useRef(false);
   const lookupPath = approvedLookupPath("/api/v1/my/reverse-geocode");
-  useEffect(() => {
-    if (!open) return;
-    let active = true;
-    setLookupReady(false);
-    customerRequest("/my/reverse-geocode/config").then(async response => {
-      const result = response.ok ? await response.json() as { enabled: boolean } : { enabled: false };
-      if (active) setLookupReady(result.enabled);
-    }).catch(() => { if (active) setLookupReady(false); });
-    return () => { active = false; };
-  }, [open]);
   const cancelLookup = useCallback(() => { request.current?.abort(); request.current = null; setLocating(false); }, []);
 
   useEffect(() => {
@@ -91,7 +80,7 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
   }
 
   async function locate() {
-    if (!lookupPath || !lookupReady) { setLocationMessage("Adressökning är inte tillgänglig. Fyll i adressen manuellt."); return; }
+    if (!lookupPath) { setLocationMessage("Adressen kunde inte hämtas. Fyll i den manuellt."); return; }
     if (!navigator.geolocation) { setLocationMessage("Platsfunktionen saknas. Fyll i adressen manuellt."); return; }
     cancelLookup();
     const controller = new AbortController(); request.current = controller;
@@ -106,7 +95,7 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
         (path, options) => customerRequest(String(path).replace(/^\/api\/v1/, ""), options));
       if (controller.signal.aborted || request.current !== controller) return;
       onDraft({ ...draft, ...suggestion });
-      setErrors({}); setLocationMessage("Kontrollera adressförslaget och rätta det vid behov innan du bekräftar.");
+      setErrors({}); setLocationMessage("");
     } catch {
       if (request.current === controller) setLocationMessage("Platsen kunde inte hämtas. Tillåt platsåtkomst eller fyll i adressen manuellt.");
     } finally {
@@ -159,8 +148,7 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
       }}>
         <div className="delivery-scroll">
           <button type="button" className="delivery-secondary" onClick={locate} disabled={locating}><LocateFixed size={19} aria-hidden="true" />{locating ? "Hämtar plats…" : "Använd min plats"}</button>
-          <p className="delivery-help">{lookupReady ? "En engångsposition används via Geoapify och OpenStreetMap för att föreslå adressen. Du bekräftar alltid själv." : "Du kan ange adressen manuellt."}</p>
-          <p className="delivery-help" role="status">{locationMessage}</p>
+          {locationMessage ? <p className="delivery-help" role="status">{locationMessage}</p> : null}
           {field("street", "Gatuadress", "shipping address-line1")}
           <div className="delivery-field-pair">{field("postalCode", "Postnummer", "shipping postal-code", 6)}{field("city", "Ort", "shipping address-level2", 100)}</div>
           <fieldset><legend>Vilken typ av plats?</legend><div className="delivery-options">{Object.entries(locationTypes).map(([value, label]) => <label key={value}><input type="radio" name="location-type" checked={draft.locationType === value} onChange={() => change("locationType", value as DeliveryAddress["locationType"])} /><span>{label}</span></label>)}</div></fieldset>

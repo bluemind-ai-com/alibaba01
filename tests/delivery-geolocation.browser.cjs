@@ -41,11 +41,13 @@ async function exercise(engine) {
     await page.getByRole('radio', { name: 'Hemleverans' }).check();
     const dialog = page.getByRole('dialog', { name: 'Leveransuppgifter' });
     await dialog.waitFor();
+    assert.equal(await dialog.getByText(/Geoapify|OpenStreetMap|engångsposition|ange adressen manuellt/i).count(), 0);
     await dialog.getByRole('button', { name: 'Använd min plats' }).click();
     await assert.doesNotReject(() => dialog.getByRole('textbox', { name: 'Gatuadress' }).waitFor());
     await page.waitForFunction(() => document.querySelector('#delivery-street')?.value === 'Testgatan 1');
     assert.equal(await dialog.getByRole('textbox', { name: 'Postnummer' }).inputValue(), '12345');
     assert.equal(await dialog.getByRole('textbox', { name: 'Ort', exact: true }).inputValue(), 'Stockholm');
+    assert.equal(await dialog.getByText(/Geoapify|OpenStreetMap|engångsposition/i).count(), 0);
     await dialog.getByRole('textbox', { name: 'Portkod (valfritt)' }).fill('PRIVATE-CODE');
     await dialog.getByRole('textbox', { name: 'Övrig information (valfritt)' }).fill('PRIVATE-NOTE');
     await dialog.getByRole('checkbox', { name: 'Kom ihåg min adress till nästa gång' }).check();
