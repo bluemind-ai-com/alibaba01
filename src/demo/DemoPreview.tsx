@@ -5,6 +5,7 @@ import { DemoMenuPage } from "./DemoMenuPage";
 import { DemoFlowProvider } from "./DemoFlow";
 import { DemoProductPage } from "./DemoProductPage";
 import { TestOrderTracking } from "./TestOrderTracking";
+import { FoodCatchGame } from "./FoodCatchGame";
 import { DemoCheckoutPage } from "./DemoCheckoutPage";
 import { backToMenu, navigate, useDemoPath, withOrderType } from "./navigation";
 import "./demoOrdering.css";
@@ -17,12 +18,12 @@ function DemoRoutes() {
   const path = useDemoPath();
   const productMatch = path.match(/^\/menu\/product\/([^/]+)$/);
   const orderMatch = path.match(/^\/demo\/order\/([^/]+)$/);
-  const ordering = Boolean(productMatch || orderMatch || path === "/demo/checkout");
+  const ordering = Boolean(productMatch || orderMatch || path === "/demo/checkout" || path === "/food-catch");
   let productKey = "";
   try { productKey = productMatch ? decodeURIComponent(productMatch[1]) : ""; } catch { /* Invalid links show the normal missing-product view. */ }
   let orderReference = "";
   try { orderReference = orderMatch ? decodeURIComponent(orderMatch[1]) : ""; } catch { /* Invalid links cannot match a test order. */ }
   const content = productMatch ? <DemoProductPage productKey={productKey} />
-    : orderMatch ? <TestOrderTracking reference={orderReference} /> : path === "/demo/checkout" ? <DemoCheckoutPage simulationOnly /> : path === "/menu" ? <DemoMenuPage /> : pageForPath(path);
+    : orderMatch ? <TestOrderTracking reference={orderReference} /> : path === "/food-catch" ? <FoodCatchGame /> : path === "/demo/checkout" ? <DemoCheckoutPage simulationOnly /> : path === "/menu" ? <DemoMenuPage /> : pageForPath(path);
   return <AppLayout currentPath={path} orderingPage={ordering} onBack={ordering ? productMatch ? backToMenu : () => navigate(withOrderType("/menu")) : undefined}>{content}</AppLayout>;
 }

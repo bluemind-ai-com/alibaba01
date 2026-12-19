@@ -11,8 +11,6 @@
 .test-order-clock span { position: absolute; inset: 0; display: grid; place-content: center; color: #4a2818; }
 .test-order-clock strong { font-size: 30px; line-height: 1; text-align: center; }
 .test-order-clock small { margin-top: 4px; font-size: 11px; text-align: center; }
-.test-order-game { display: grid; place-content: center; gap: 6px; min-height: clamp(280px, 42dvh, 500px); margin: 20px 0 24px; border: 1px solid #dfd2c3; border-radius: 8px; background: #fff; color: #4a2818; text-align: center; }
-.test-order-game span { color: #76675b; font-size: 14px; }
 .test-order-menu-link { display: flex; align-items: center; justify-content: center; width: max-content; min-height: 46px; margin-inline: auto; padding: 0 26px; border-radius: 999px; background: #4a2818; color: #fff; font-weight: 600; text-decoration: none; }
 .test-order-menu-link:hover { background: #603522; color: #fff; }
 .test-order-menu-link:focus-visible { outline: 2px solid #4a2818; outline-offset: 3px; }

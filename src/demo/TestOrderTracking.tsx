@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { customerRequest } from "../customerAuth";
 import { displayOrderNumber } from "../orderNumber";
 import { DemoLink } from "./navigation";
+import { FoodCatchGame } from "./FoodCatchGame";
 import "./testOrderTracking.css";
 
 type TestOrder = {
@@ -80,7 +81,7 @@ export function TestOrderTracking({ reference }: { reference: string }) {
         </div> : null}
       </div>
       {preparing && remaining === null ? <p>Förberedelsetiden uppdateras. Försök igen om en stund.</p> : null}
-      <div className="test-order-game"><strong>Alibaba Food Catch</strong><span>Kommer snart</span></div>
+      <FoodCatchGame />
     </> : <p role="status">{error ? "Beställningen kunde inte hämtas. Försök igen senare." : "Hämtar beställningen…"}</p>}
     {announcement && <p className="test-order-announcement" role="alert" onClick={() => setAnnouncement("")}>{announcement}</p>}
     <DemoLink className="test-order-menu-link" href="/menu">Till menyn</DemoLink>
