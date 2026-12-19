@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { AppLayout } from "./layouts/AppLayout";
 import { pageForPath } from "./pages/routes";
-import { navigate, usePathname } from "./navigation";
+import { usePathname } from "./navigation";
 import { PageBoundary, PageLoading } from "./components/PageBoundary";
 import { ErrorPage } from "./components/ErrorPage";
 
@@ -36,7 +36,7 @@ export function AppRouter() {
 
   return DemoPreview
     ? <PageBoundary resetKey={path} onRetry={retryPreview} fallback={(kind, retry) => <AppLayout currentPath={path}>
-        <ErrorPage kind={kind} onRetry={retry} onHome={() => { if (path === "/") retry(); else navigate("/"); }} />
+        <ErrorPage kind={kind} onRetry={retry} />
       </AppLayout>}>
         <Suspense fallback={<AppLayout currentPath={path} loading><PageLoading /></AppLayout>}><DemoPreview /></Suspense>
       </PageBoundary>

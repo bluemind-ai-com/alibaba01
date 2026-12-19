@@ -36,6 +36,9 @@
 .customer-cart-quantity output { text-align: center; }
 .customer-cart-remove { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #dfd2c3; border-radius: 50%; background: #fff; color: #4a2818; }
 .customer-cart-total { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #dfd2c3; }
+.customer-cart-loading { display: grid; gap: 12px; padding: 24px 0; }
+.customer-cart-loading span { height: 74px; border-radius: 8px; background: #eee5da; }
+.customer-cart-loading span:last-child { width: 65%; }
 .customer-cart-checkout { display: flex; justify-content: flex-end; margin-top: 18px; }
 .customer-cart-checkout button { min-height: 48px; padding: 10px 24px; border: 0; border-radius: 999px; background: #4a2818; color: #fff; font: inherit; font-weight: 600; }
 .customer-cart-checkout button:disabled { opacity: .45; }

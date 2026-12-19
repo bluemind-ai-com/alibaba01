@@ -10,6 +10,8 @@ type DemoCartValue = {
   lines: DemoLine[];
   ready: boolean;
   syncError: boolean;
+  verifying: boolean;
+  refresh: () => void;
   activateCustomer: (email: string | null) => void;
   add: (productKey: string, selections?: Selections, quantity?: number) => boolean;
   changeQuantity: (key: string, quantity: number) => void;

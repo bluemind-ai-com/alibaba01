@@ -25,6 +25,7 @@
 }
 .error-primary { background: #4a2818; color: #fff; }
 .error-secondary { background: #fff; color: #4a2818; }
+.customer-shell .app-error .error-primary { border-radius: 999px; padding-inline: 24px; }
 .app-error .error-actions button:focus-visible { outline: 2px solid #4a2818; outline-offset: 3px; }
 @keyframes error-bag-entrance {
   0% { opacity: 0; transform: translateY(6px) rotate(0); }

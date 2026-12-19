@@ -15,7 +15,8 @@ export const CustomerSessionContext = createContext(false);
 
 export function ErrorPage({ kind, onRetry, onHome }: { kind: PageErrorKind; onRetry?: () => void; onHome?: () => void }) {
   const isCustomer = useContext(CustomerSessionContext);
-  const homePath = kind === "not-found" && isCustomer ? "/menu" : "/";
+  const homePath = isCustomer ? "/menu" : "/";
+  const showHome = kind === "not-found" || (isCustomer ? !document.querySelector(".customer-bottom-nav") : kind !== "network");
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, [kind]);
   const copy = messages[kind];
@@ -30,8 +31,8 @@ export function ErrorPage({ kind, onRetry, onHome }: { kind: PageErrorKind; onRe
       {kind !== "not-found" ? <button type="button" className="error-primary" onClick={onRetry}>
         <RotateCcw size={18} aria-hidden="true" />Försök igen
       </button> : null}
-      {kind !== "network" ? <button type="button" className={kind === "not-found" ? "error-primary" : "error-secondary"} onClick={onHome ?? (() => navigate(homePath))}>
-        <House size={18} aria-hidden="true" />{kind === "not-found" && isCustomer ? "Till menyn" : "Till startsidan"}
+      {showHome ? <button type="button" className={kind === "not-found" ? "error-primary" : "error-secondary"} onClick={onHome ?? (() => navigate(homePath))}>
+        <House size={18} aria-hidden="true" />{isCustomer ? "Till menyn" : "Till startsidan"}
       </button> : null}
       {kind === "not-found" ? <button type="button" className="error-secondary" onClick={() => goBackFromError(homePath)}>
         <ArrowLeft size={18} aria-hidden="true" />Gå tillbaka

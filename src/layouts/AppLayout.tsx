@@ -160,10 +160,10 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   }
 
   useEffect(() => {
-    if (!checkoutAfterAuth || !customerEmail || !demoCart?.ready || demoCart.syncError) return;
+    if (!checkoutAfterAuth || !customerEmail || !demoCart?.ready || demoCart.syncError || demoCart.verifying) return;
     setCheckoutAfterAuth(false);
     queueMicrotask(() => demoFlow?.checkout());
-  }, [checkoutAfterAuth, customerEmail, demoCart?.ready, demoCart?.syncError, demoFlow]);
+  }, [checkoutAfterAuth, customerEmail, demoCart?.ready, demoCart?.syncError, demoCart?.verifying, demoFlow]);
 
   return (
     <BagAnimationContext.Provider value={bagAnimation.animate}>

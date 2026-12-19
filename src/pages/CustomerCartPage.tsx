@@ -10,12 +10,12 @@ export function CustomerCartPage() {
 
   return <section className="customer-tab-page customer-cart-page">
     <h1>Varukorg</h1>
-    {!cart?.ready ? <p role="status">Hämtar din varukorg…</p> : null}
-    {cart?.syncError ? <p role="status">Varukorgen kunde inte synkroniseras. Vi försöker igen när anslutningen fungerar.</p> : null}
-    {cart?.ready && items.length === 0 ? <div className="customer-tab-empty">
+    {!cart?.ready && !cart?.syncError ? <div className="customer-cart-loading" role="status" aria-label="Hämtar din varukorg"><span /><span /></div> : null}
+    {cart?.syncError ? <div role="alert"><p>Varukorgen kunde inte uppdateras. Kontrollera anslutningen och försök igen.</p><button className="account-primary" type="button" onClick={cart.refresh}>Försök igen</button></div> : null}
+    {cart?.ready && !cart.syncError && items.length === 0 ? <div className="customer-tab-empty">
       <p>Din varukorg är tom.</p>
       <a href="/menu">Till menyn</a>
-    </div> : cart?.ready ? <>
+    </div> : cart?.ready && (!cart.syncError || items.length > 0) ? <>
       <ul className="customer-cart-items" aria-label="Varor i varukorgen">
         {items.map(item => <li key={item.id}>
           <ProductImage src={item.imageUrl} className="product-image" />
@@ -37,7 +37,7 @@ export function CustomerCartPage() {
       </ul>
       <div className="customer-cart-total"><span>Delsumma</span><strong>{cart?.totalLabel}</strong></div>
       <div className="customer-cart-total"><span>Totalt</span><strong>{cart?.totalLabel}</strong></div>
-      {flow ? <div className="customer-cart-checkout"><button type="button" disabled={cart.syncError} onClick={flow.checkout}>Till kassan</button></div> : null}
+      {flow ? <div className="customer-cart-checkout"><button type="button" disabled={cart.syncError || cart.verifying} onClick={flow.checkout}>Till kassan</button></div> : null}
     </> : null}
   </section>;
 }

@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { ErrorPage } from "./ErrorPage";
 import { classifyPageError, type PageErrorKind } from "../errors/errorModel";
-import { navigate } from "../navigation";
+import { CustomerSessionContext } from "./ErrorPage";
 
 type BoundaryProps = {
   children: ReactNode;
@@ -10,18 +10,20 @@ type BoundaryProps = {
   fallback?: (kind: PageErrorKind, retry: () => void) => ReactNode;
 };
 export class PageBoundary extends Component<BoundaryProps, { failed: boolean; kind: PageErrorKind }> {
+  static contextType = CustomerSessionContext;
+  declare context: boolean;
   state = { failed: false, kind: "server" as PageErrorKind };
   static getDerivedStateFromError(error: unknown) { return { failed: true, kind: classifyPageError(error, navigator.onLine) }; }
   componentDidUpdate(previous: BoundaryProps) {
     if (this.state.failed && previous.resetKey !== this.props.resetKey) this.retry();
   }
   retry = () => {
-    this.props.onRetry?.();
-    this.setState({ failed: false });
+    if (this.context && !this.props.onRetry) location.reload();
+    else { this.props.onRetry?.(); this.setState({ failed: false }); }
   };
   render() {
     if (this.state.failed) return this.props.fallback?.(this.state.kind, this.retry)
-      ?? <ErrorPage kind={this.state.kind} onRetry={this.retry} onHome={() => { if (location.pathname === "/") this.retry(); else navigate("/"); }} />;
+      ?? <ErrorPage kind={this.state.kind} onRetry={this.retry} />;
     return this.props.children;
   }
 }

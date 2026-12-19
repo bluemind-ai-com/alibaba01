@@ -32,7 +32,7 @@ export function DemoFlowProvider({ children }: { children: ReactNode }) {
   return <DemoFlowContext.Provider value={{
     session,
     continueDemo: () => { writeStored(sessionKey, true); setSession(true); },
-    checkout: () => navigate(withOrderType("/demo/checkout")),
+    checkout: () => { if (cart.ready && !cart.verifying && !cart.syncError) navigate(withOrderType("/demo/checkout")); },
     requestLogin: () => window.dispatchEvent(new Event(demoLoginEvent)),
     order, pay,
     consumeReceipt: () => {

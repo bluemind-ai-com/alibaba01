@@ -13,6 +13,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<DemoLine[]>(guestCart);
   const [ready, setReady] = useState(true);
   const [syncError, setSyncError] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const linesRef = useRef(lines);
   const accountRef = useRef<string | null>(null);
   const pendingRef = useRef<CartMutation[]>([]);
@@ -35,6 +36,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
     const generation = generationRef.current;
     if (!account || isCustomerPreview() || syncingRef.current === generation) return;
     syncingRef.current = generation;
+    setVerifying(true);
     let succeeded = false;
     try {
       const response = await customerRequest("/my/cart");
@@ -61,6 +63,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
     } catch { if (generation === generationRef.current) setSyncError(true); }
     finally {
       if (syncingRef.current === generation) syncingRef.current = null;
+      if (generation === generationRef.current) setVerifying(false);
       if (succeeded && generation === generationRef.current && pendingRef.current.length) queueMicrotask(() => void synchronize());
     }
   }, [cache, showLines]);
@@ -72,6 +75,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
     pendingRef.current = [];
     syncingRef.current = null;
     setSyncError(false);
+    setVerifying(false);
     if (!email || isCustomerPreview()) {
       showLines(guestCart());
       readyRef.current = true;
@@ -88,6 +92,8 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
         if (cached) {
           showLines(normalizeLines(cached.lines, demoProducts));
           pendingRef.current = cached.pending ?? [];
+          readyRef.current = true;
+          setReady(true);
         }
         const previous = guestCart();
         if (previous.length) {
@@ -154,7 +160,7 @@ export function DemoCartProvider({ children }: { children: ReactNode }) {
       unitPriceLabel: formatDemoPrice(price), lineTotalLabel: formatDemoPrice(price * line.quantity) };
   });
   return <DemoCartContext.Provider value={{
-    lines: visible, items, totalOre, count: visible.reduce((sum, line) => sum + line.quantity, 0), totalLabel: formatDemoPrice(totalOre), ready, syncError, activateCustomer, add,
+    lines: visible, items, totalOre, count: visible.reduce((sum, line) => sum + line.quantity, 0), totalLabel: formatDemoPrice(totalOre), ready, syncError, verifying, refresh: () => { void synchronize(); }, activateCustomer, add,
     changeQuantity: (key, quantity) => {
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20 || !linesRef.current.some(line => lineKey(line) === key)) return;
       update(linesRef.current.map(line => lineKey(line) === key ? { ...line, quantity } : line), { type: "setQuantity", requestId: crypto.randomUUID(), key, quantity });
