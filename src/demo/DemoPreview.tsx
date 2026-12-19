@@ -18,11 +18,12 @@ function DemoRoutes() {
   const path = useDemoPath();
   const productMatch = path.match(/^\/menu\/product\/([^/]+)$/);
   const orderMatch = path.match(/^\/demo\/order\/([^/]+)$/);
-  const mockOrderMatch = path.match(/^\/demo\/mock-order\/(DEMO-[a-f0-9-]+)$/);
-  const ordering = Boolean(productMatch || orderMatch || mockOrderMatch || path === "/demo/checkout");
+  const simulationConfirmation = path === "/demo/payment-simulation/confirmation";
+  const simulationCheckout = path === "/demo/payment-simulation";
+  const ordering = Boolean(productMatch || orderMatch || simulationConfirmation || simulationCheckout || path === "/demo/checkout");
   let productKey = "";
   try { productKey = productMatch ? decodeURIComponent(productMatch[1]) : ""; } catch { /* Invalid links show the normal missing-product view. */ }
-  const content = mockOrderMatch ? <MockOrderConfirmation reference={mockOrderMatch[1]} /> : productMatch ? <DemoProductPage productKey={productKey} />
-    : orderMatch ? <OrderUnavailable /> : path === "/demo/checkout" ? <DemoCheckoutPage /> : path === "/menu" ? <DemoMenuPage /> : pageForPath(path);
+  const content = simulationConfirmation ? <MockOrderConfirmation /> : productMatch ? <DemoProductPage productKey={productKey} />
+    : orderMatch ? <OrderUnavailable /> : simulationCheckout ? <DemoCheckoutPage simulationOnly /> : path === "/demo/checkout" ? <DemoCheckoutPage /> : path === "/menu" ? <DemoMenuPage /> : pageForPath(path);
   return <AppLayout currentPath={path} orderingPage={ordering} onBack={ordering ? productMatch ? backToMenu : () => navigate(withOrderType("/menu")) : undefined}>{content}</AppLayout>;
 }

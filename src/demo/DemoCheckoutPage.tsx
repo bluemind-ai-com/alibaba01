@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Wallet } from "lucide-react";
 import { useDemoCart } from "./DemoCartContext";
 import { demoProducts } from "./menuData";
@@ -10,53 +10,47 @@ import { CardPaymentPreview } from "./CardPaymentPreview";
 import { useNavigationDraft } from "../hooks/useNavigationDraft";
 import { replacePageUrl } from "../navigation";
 import { navigate } from "./navigation";
-import { mockPaymentAccess, submitMockPayment, type MockMethod } from "./mockPaymentService";
+import { saveSimulation, type SimulatedMethod } from "./paymentSimulation";
 
-const methods: MockMethod[] = ["swish", "apple", "google", "visa", "mastercard"];
+const methods: SimulatedMethod[] = ["swish", "apple", "google", "visa", "mastercard"];
 const paymentMarks: Record<PaymentMethod, string[]> = {
   swish: ["swish"], apple: ["apple-pay"], google: ["google-pay"], card: ["visa", "mastercard"], visa: ["visa"], mastercard: ["mastercard"],
 };
-export function DemoCheckoutPage() {
+export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: boolean }) {
   const cart = useDemoCart()!;
+  const displayLines = simulationOnly && !cart.count ? [{ productKey: "demo:offers:shawarma-menu", selections: {}, quantity: 1 }] : cart.lines;
+  const pricedLines = receiptLines(displayLines, demoProducts);
+  const totalLabel = simulationOnly && !cart.count ? `${(pricedLines.reduce((sum, line) => sum + line.quantity * line.unitPriceOre, 0) / 100).toLocaleString("sv-SE")} kr` : cart.totalLabel;
   const [orderType, setOrderType] = useNavigationDraft<OrderType | "delivery" | null>("checkout:orderType", getOrderType);
-  const [method, setMethod] = useNavigationDraft<PaymentMethod | null>("checkout:paymentMethod", null);
-  const [access, setAccess] = useState<"checking" | "allowed" | "denied" | "error">("checking");
+  const [method, setMethod] = useState<SimulatedMethod | null>(null);
   const [paymentError, setPaymentError] = useState("");
   const [processing, setProcessing] = useState(false);
   const inFlight = useRef(false);
-  const attempt = useRef<{ signature: string; id: string } | null>(null);
-  useEffect(() => {
-    let active = true;
-    mockPaymentAccess().then(allowed => { if (active) setAccess(allowed ? "allowed" : "denied"); }).catch(() => { if (active) setAccess("error"); });
-    return () => { active = false; };
-  }, []);
-  async function completeMockPayment() {
-    if (inFlight.current || access !== "allowed" || !method || method === "card" || !orderType || orderType === "delivery" || !cart.ready || cart.verifying || cart.syncError || !cart.lines.length) return;
+  async function completeSimulation() {
+    if (inFlight.current || !simulationOnly || !method || !orderType || orderType === "delivery" || !cart.ready || cart.verifying || !displayLines.length) return;
     inFlight.current = true;
     setProcessing(true);
     setPaymentError("");
-    const lines = structuredClone(cart.lines);
-    const signature = JSON.stringify([method, orderType, lines]);
-    if (attempt.current?.signature !== signature) attempt.current = { signature, id: crypto.randomUUID() };
     try {
-      const order = await submitMockPayment({ requestId: attempt.current.id, method, orderType, lines });
-      await new Promise(resolve => setTimeout(resolve, 650));
-      cart.consume(lines);
-      navigate(`/demo/mock-order/${encodeURIComponent(order.reference)}`);
+      const lines = receiptLines(displayLines, demoProducts);
+      if (lines.length !== displayLines.length) throw new Error("Varukorgen behöver uppdateras innan du fortsätter.");
+      await new Promise(resolve => setTimeout(resolve, 800));
+      saveSimulation({ reference: `TEST-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, method, orderType, lines, totalOre: lines.reduce((sum, line) => sum + line.quantity * line.unitPriceOre, 0) });
+      navigate("/demo/payment-simulation/confirmation");
     } catch (error) {
       setPaymentError(error instanceof Error ? error.message : "Testbetalningen kunde inte slutföras. Försök igen.");
     } finally { inFlight.current = false; setProcessing(false); }
   }
-  if (!cart.count) return <section className="demo-ordering"><h1>Din varukorg är tom</h1><DemoLink className="demo-primary" href={withOrderType("/menu")}>Gå till menyn</DemoLink></section>;
+  if (!cart.count && !simulationOnly) return <section className="demo-ordering"><h1>Din varukorg är tom</h1><DemoLink className="demo-primary" href={withOrderType("/menu")}>Gå till menyn</DemoLink></section>;
 
   return <section className="demo-ordering demo-checkout" aria-labelledby="checkout-heading">
     <h1 id="checkout-heading" tabIndex={-1}>Kassan</h1>
     <div className="demo-checkout-grid">
       <section className="demo-summary-panel">
         <h2>Din beställning</h2>
-        <OrderLines lines={receiptLines(cart.lines, demoProducts)} />
-        <div className="demo-total"><span>Delsumma</span><strong>{cart.totalLabel}</strong></div>
-        <div className="demo-total"><span>Totalt</span><strong>{cart.totalLabel}</strong></div>
+        <OrderLines lines={pricedLines} />
+        <div className="demo-total"><span>Delsumma</span><strong>{totalLabel}</strong></div>
+        <div className="demo-total"><span>Totalt</span><strong>{totalLabel}</strong></div>
         <fieldset className="demo-option-group">
           <legend>Beställningstyp</legend>
           {(["dine-in", "takeaway"] as const).map(type => <label className="demo-option" key={type}><input type="radio" name="order-type" checked={orderType === type} onChange={() => {
@@ -88,11 +82,9 @@ export function DemoCheckoutPage() {
           </label>)}
         </fieldset>
         {method === "visa" || method === "mastercard" ? <CardPaymentPreview brand={method} /> : method ? <section className="checkout-card-preview" aria-label={`${paymentLabels[method]} i testläge`}><h2>{paymentLabels[method]} · Testläge</h2><p className="demo-muted">Ingen betalningsapp öppnas och inga pengar dras.</p></section> : null}
-        {access === "allowed" ? <p className="demo-muted checkout-demo-status">Testläge · Ingen riktig betalning eller beställning skickas.</p> : null}
-        {access === "denied" ? <p className="demo-muted checkout-demo-status" role="status">Beställning och betalning är inte tillgängliga för detta konto.</p> : null}
-        {access === "error" ? <p className="demo-muted checkout-demo-status" role="alert">Testläget kunde inte kontrolleras. Uppdatera sidan och försök igen.</p> : null}
+        {simulationOnly ? <p className="demo-muted checkout-demo-status">Testläge · Ingen riktig betalning eller beställning skickas. Varukorgen ändras inte.</p> : <p className="demo-muted checkout-demo-status">Beställning och betalning är inte tillgängliga just nu. <DemoLink href="/demo/payment-simulation">Testa betalflödet</DemoLink></p>}
         {paymentError ? <p className="demo-muted checkout-demo-status" role="alert">{paymentError}</p> : null}
-        <button className="demo-primary" type="button" disabled={access !== "allowed" || processing || cart.verifying || cart.syncError || !method || !orderType || orderType === "delivery"} onClick={completeMockPayment}>
+        <button className="demo-primary" type="button" disabled={!simulationOnly || processing || cart.verifying || cart.syncError || !method || !orderType || orderType === "delivery"} onClick={completeSimulation}>
           <Wallet size={19} />{processing ? "Behandlar testbetalning…" : "Slutför beställning"}
         </button>
       </section>

@@ -18,6 +18,7 @@ export function isInternalRoute(url: URL) {
     ["/", "/menu", "/about", "/contact", "/cart", "/notifications", "/account", "/account/profile", "/account/orders", "/account/active-order", "/account/addresses", "/account/favorites", "/account/notifications", "/account/security"].includes(url.pathname)
     || (__DEMO_MENU__ && /^\/(menu\/product|demo\/order)\/[^/]+$/.test(url.pathname))
     || (__DEMO_MENU__ && url.pathname === "/demo/checkout")
+    || (__DEMO_MENU__ && ["/demo/payment-simulation", "/demo/payment-simulation/confirmation"].includes(url.pathname))
   );
 }
 
