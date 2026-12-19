@@ -24,9 +24,11 @@ export function CustomerCartPage() {
             {item.options.length ? <span>{item.options.join(", ")}</span> : null}
             <span>{item.unitPriceLabel} / st</span>
             <div className="customer-cart-controls" role="group" aria-label={`Antal ${item.name}`}>
-              <button type="button" aria-label={`Minska antal ${item.name}`} disabled={item.quantity <= 1} onClick={() => cart?.changeQuantity(item.id, item.quantity - 1)}><Minus size={18} /></button>
-              <output aria-label="Antal">{item.quantity}</output>
-              <button type="button" aria-label={`Öka antal ${item.name}`} disabled={item.quantity >= 20} onClick={() => cart?.changeQuantity(item.id, item.quantity + 1)}><Plus size={18} /></button>
+              <div className="customer-cart-quantity">
+                <button type="button" aria-label={`Minska antal ${item.name}`} disabled={item.quantity <= 1} onClick={() => cart?.changeQuantity(item.id, item.quantity - 1)}><Minus size={18} /></button>
+                <output aria-label="Antal">{item.quantity}</output>
+                <button type="button" aria-label={`Öka antal ${item.name}`} disabled={item.quantity >= 20} onClick={() => cart?.changeQuantity(item.id, item.quantity + 1)}><Plus size={18} /></button>
+              </div>
               <button type="button" className="customer-cart-remove" aria-label={`Ta bort ${item.name}`} onClick={() => cart?.remove(item.id)}><Trash2 size={18} /></button>
             </div>
           </div>
@@ -35,7 +37,7 @@ export function CustomerCartPage() {
       </ul>
       <div className="customer-cart-total"><span>Delsumma</span><strong>{cart?.totalLabel}</strong></div>
       <div className="customer-cart-total"><span>Totalt</span><strong>{cart?.totalLabel}</strong></div>
-      {flow ? <button className="demo-primary" type="button" disabled={cart.syncError} onClick={flow.checkout}>Till kassan {cart.totalLabel}</button> : null}
+      {flow ? <div className="customer-cart-checkout"><button type="button" disabled={cart.syncError} onClick={flow.checkout}>Till kassan</button></div> : null}
     </> : null}
   </section>;
 }
