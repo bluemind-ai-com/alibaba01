@@ -23,9 +23,9 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
   const displayLines = cart.lines;
   const pricedLines = receiptLines(displayLines, demoProducts);
   const totalLabel = cart.totalLabel;
-  const [orderType, setOrderType] = useNavigationDraft<OrderType | "delivery" | null>("checkout:orderType", getOrderType);
+  const [orderType, setOrderType] = useNavigationDraft<OrderType | "delivery">("checkout:orderType", () => getOrderType() ?? "takeaway");
   const [method, setMethod] = useState<SimulatedMethod | null>(null);
-  const [access, setAccess] = useState<"checking" | "linked" | "denied">("checking");
+  const [access, setAccess] = useState<"checking" | "linked" | "denied" | "unavailable">("checking");
   const [deliveryAddress, setDeliveryAddress] = useState<DeliveryAddress | null>(null);
   const onAddressChange = useCallback((address: DeliveryAddress | null) => setDeliveryAddress(address), []);
   const [paymentError, setPaymentError] = useState("");
@@ -35,8 +35,25 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
   useEffect(() => {
     if (!simulationOnly) return;
     let active = true;
-    testOrderAccess().then(allowed => { if (active) setAccess(allowed ? "linked" : "denied"); }).catch(() => { if (active) setAccess("denied"); });
-    return () => { active = false; };
+    let timer: number | undefined;
+    let attempts = 0;
+    let checking = false;
+    const check = () => {
+      if (checking) return;
+      checking = true;
+      testOrderAccess().then(allowed => {
+        if (active) setAccess(allowed ? "linked" : "denied");
+      }).catch(() => {
+        if (!active) return;
+        setAccess("unavailable");
+        if (attempts++ < 4) timer = window.setTimeout(check, Math.min(1000 * 2 ** attempts, 8000));
+      }).finally(() => { checking = false; });
+    };
+    check();
+    const retry = () => { if (active && access !== "linked" && access !== "denied") { window.clearTimeout(timer); check(); } };
+    window.addEventListener("online", retry);
+    window.addEventListener("focus", retry);
+    return () => { active = false; window.clearTimeout(timer); window.removeEventListener("online", retry); window.removeEventListener("focus", retry); };
   }, [simulationOnly]);
   async function completeSimulation() {
     if (inFlight.current || !simulationOnly || access !== "linked" || !method || !orderType || !cart.ready || cart.verifying || !displayLines.length) return;
@@ -103,7 +120,7 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
           </label>)}
         </fieldset>
         {method === "visa" || method === "mastercard" ? <CardPaymentPreview brand={method} /> : method ? <section className="checkout-card-preview" aria-label={`${paymentLabels[method]} i testläge`}><h2>{paymentLabels[method]} · Testläge</h2><p className="demo-muted">Ingen betalningsapp öppnas och inga pengar dras.</p></section> : null}
-        {simulationOnly ? <p className="demo-muted checkout-demo-status">{access === "checking" ? "Kontrollerar testläget…" : access === "linked" ? "Testläge · Betalningen simuleras utan att några pengar dras." : "Beställning och betalning är inte tillgängliga för detta konto ännu."}</p> : null}
+        {simulationOnly ? <p className="demo-muted checkout-demo-status">{access === "checking" ? "Kontrollerar testläget…" : access === "linked" ? !orderType ? "Testläge · Välj beställningstyp för att fortsätta." : "Testläge · Betalningen simuleras utan att några pengar dras." : access === "unavailable" ? "Testläget kunde inte kontrolleras. Försöker igen…" : "Beställning och betalning är inte tillgängliga för detta konto ännu."}</p> : null}
         {paymentError ? <p className="demo-muted checkout-demo-status" role="alert">{paymentError}</p> : null}
         <button className="demo-primary" type="button" disabled={!simulationOnly || access !== "linked" || processing || cart.verifying || cart.syncError || !cart.count || !method || !orderType || (orderType === "delivery" && !deliveryAddress)} onClick={completeSimulation}>
           <Wallet size={19} />{processing ? "Behandlar testbetalning…" : "Slutför beställning"}

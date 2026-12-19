@@ -5,7 +5,8 @@ import type { SimulatedMethod } from "./paymentSimulation";
 
 export async function testOrderAccess() {
   const response = await customerRequest("/my/mock-payments/access");
-  if (!response.ok) return false;
+  if (response.status === 403) return false;
+  if (!response.ok) throw new Error("Testläget kunde inte kontrolleras.");
   return (await response.json() as { enabled: boolean }).enabled === true;
 }
 
