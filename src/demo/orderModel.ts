@@ -4,9 +4,9 @@ import { exclusionsVerifiedForRealOrders, type IngredientExclusion } from "./ing
 export type Selections = Record<string, string[]>;
 export type DemoLine = { productKey: string; selections: Selections; quantity: number };
 export type OrderType = "dine-in" | "takeaway";
-export type PaymentMethod = "swish" | "apple" | "google" | "card";
+export type PaymentMethod = "swish" | "apple" | "google" | "card" | "visa" | "mastercard";
 export const paymentLabels: Record<PaymentMethod, string> = {
-  swish: "Swish", apple: "Apple Pay", google: "Google Pay", card: "Betalkort – Visa / Mastercard",
+  swish: "Swish", apple: "Apple Pay", google: "Google Pay", card: "Betalkort – Visa / Mastercard", visa: "Visa", mastercard: "Mastercard",
 };
 export const statusLabels = {
   received: "Beställning mottagen",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Wallet } from "lucide-react";
 import { useDemoCart } from "./DemoCartContext";
 import { demoProducts } from "./menuData";
@@ -9,16 +9,44 @@ import { DeliveryAddressSection } from "./delivery/DeliveryAddressSection";
 import { CardPaymentPreview } from "./CardPaymentPreview";
 import { useNavigationDraft } from "../hooks/useNavigationDraft";
 import { replacePageUrl } from "../navigation";
+import { navigate } from "./navigation";
+import { mockPaymentAccess, submitMockPayment, type MockMethod } from "./mockPaymentService";
 
-const methods = Object.keys(paymentLabels) as PaymentMethod[];
+const methods: MockMethod[] = ["swish", "apple", "google", "visa", "mastercard"];
 const paymentMarks: Record<PaymentMethod, string[]> = {
-  swish: ["swish"], apple: ["apple-pay"], google: ["google-pay"], card: ["visa", "mastercard"],
+  swish: ["swish"], apple: ["apple-pay"], google: ["google-pay"], card: ["visa", "mastercard"], visa: ["visa"], mastercard: ["mastercard"],
 };
 export function DemoCheckoutPage() {
   const cart = useDemoCart()!;
   const [orderType, setOrderType] = useNavigationDraft<OrderType | "delivery" | null>("checkout:orderType", getOrderType);
   const [method, setMethod] = useNavigationDraft<PaymentMethod | null>("checkout:paymentMethod", null);
-  const [unavailable, setUnavailable] = useState(false);
+  const [access, setAccess] = useState<"checking" | "allowed" | "denied" | "error">("checking");
+  const [paymentError, setPaymentError] = useState("");
+  const [processing, setProcessing] = useState(false);
+  const inFlight = useRef(false);
+  const attempt = useRef<{ signature: string; id: string } | null>(null);
+  useEffect(() => {
+    let active = true;
+    mockPaymentAccess().then(allowed => { if (active) setAccess(allowed ? "allowed" : "denied"); }).catch(() => { if (active) setAccess("error"); });
+    return () => { active = false; };
+  }, []);
+  async function completeMockPayment() {
+    if (inFlight.current || access !== "allowed" || !method || method === "card" || !orderType || orderType === "delivery" || !cart.ready || cart.verifying || cart.syncError || !cart.lines.length) return;
+    inFlight.current = true;
+    setProcessing(true);
+    setPaymentError("");
+    const lines = structuredClone(cart.lines);
+    const signature = JSON.stringify([method, orderType, lines]);
+    if (attempt.current?.signature !== signature) attempt.current = { signature, id: crypto.randomUUID() };
+    try {
+      const order = await submitMockPayment({ requestId: attempt.current.id, method, orderType, lines });
+      await new Promise(resolve => setTimeout(resolve, 650));
+      cart.consume(lines);
+      navigate(`/demo/mock-order/${encodeURIComponent(order.reference)}`);
+    } catch (error) {
+      setPaymentError(error instanceof Error ? error.message : "Testbetalningen kunde inte slutföras. Försök igen.");
+    } finally { inFlight.current = false; setProcessing(false); }
+  }
   if (!cart.count) return <section className="demo-ordering"><h1>Din varukorg är tom</h1><DemoLink className="demo-primary" href={withOrderType("/menu")}>Gå till menyn</DemoLink></section>;
 
   return <section className="demo-ordering demo-checkout" aria-labelledby="checkout-heading">
@@ -59,10 +87,13 @@ export function DemoCheckoutPage() {
             </span>
           </label>)}
         </fieldset>
-        {method === "card" ? <CardPaymentPreview /> : null}
-        {unavailable ? <p className="demo-muted checkout-demo-status" role="status">Beställning och betalning är inte tillgängliga just nu. Ingen beställning har skickats.</p> : null}
-        <button className="demo-primary" type="button" disabled={!method || !orderType || orderType === "delivery"} onClick={() => setUnavailable(true)}>
-          <Wallet size={19} />Slutför beställning
+        {method === "visa" || method === "mastercard" ? <CardPaymentPreview brand={method} /> : method ? <section className="checkout-card-preview" aria-label={`${paymentLabels[method]} i testläge`}><h2>{paymentLabels[method]} · Testläge</h2><p className="demo-muted">Ingen betalningsapp öppnas och inga pengar dras.</p></section> : null}
+        {access === "allowed" ? <p className="demo-muted checkout-demo-status">Testläge · Ingen riktig betalning eller beställning skickas.</p> : null}
+        {access === "denied" ? <p className="demo-muted checkout-demo-status" role="status">Beställning och betalning är inte tillgängliga för detta konto.</p> : null}
+        {access === "error" ? <p className="demo-muted checkout-demo-status" role="alert">Testläget kunde inte kontrolleras. Uppdatera sidan och försök igen.</p> : null}
+        {paymentError ? <p className="demo-muted checkout-demo-status" role="alert">{paymentError}</p> : null}
+        <button className="demo-primary" type="button" disabled={access !== "allowed" || processing || cart.verifying || cart.syncError || !method || !orderType || orderType === "delivery"} onClick={completeMockPayment}>
+          <Wallet size={19} />{processing ? "Behandlar testbetalning…" : "Slutför beställning"}
         </button>
       </section>
     </div>

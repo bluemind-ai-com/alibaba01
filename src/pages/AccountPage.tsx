@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, Camera, ChevronRight, ClipboardList, Heart, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
 import { currentCustomer, customerAvatar, customerOrders, peekCustomerProfile, removeCustomerAvatar, saveCustomerProfile, sendCustomerComplaint, signOut, uploadCustomerAvatar } from "../customerAuth";
 import "../styles/account.css";
+import { mockOrders, mockPaymentAccess, type MockOrder } from "../demo/mockPaymentService";
 
 const sections = [
   { path: "/account/profile", title: "Min profil" },
@@ -23,6 +24,7 @@ export function AccountPage({ path }: { path: string }) {
   const [avatarRevision, setAvatarRevision] = useState(0);
   const imageInput = useRef<HTMLInputElement>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [demoOrders, setDemoOrders] = useState<MockOrder[]>([]);
   const [loading, setLoading] = useState(!peekCustomerProfile());
   const [error, setError] = useState(false);
   const [sheet, setSheet] = useState<"feedback" | "logout" | null>(null);
@@ -58,7 +60,8 @@ export function AccountPage({ path }: { path: string }) {
     setLoading(path === "/account/profile" || path === "/account" ? !peekCustomerProfile() : true);
     setError(false);
     const request = path === "/account/profile" || path === "/account" ? currentCustomer().then(value => { if (active) { setProfile(value); setDraftName(value?.display_name ?? ""); setDraftPhone(value?.phone ?? ""); } })
-      : path === "/account/orders" || path === "/account/active-order" ? customerOrders().then(value => { if (active) setOrders(value as Order[]); })
+      : path === "/account/orders" ? Promise.all([customerOrders(), mockPaymentAccess().then(allowed => allowed ? mockOrders() : []).catch(() => [])]).then(([value, demos]) => { if (active) { setOrders(value as Order[]); setDemoOrders(demos); } })
+      : path === "/account/active-order" ? customerOrders().then(value => { if (active) setOrders(value as Order[]); })
       : Promise.resolve();
     request.catch(() => { if (active) setError(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -138,7 +141,10 @@ export function AccountPage({ path }: { path: string }) {
     </form></> : null}
     {section?.path === "/account/orders" && !loading && !error ? previousOrders.length ? <ul className="account-order-list">
       {previousOrders.map(order => <li key={order.id}><span>#{order.order_number}</span><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span><button type="button" disabled title="Tillgängligt när beställningsfunktionen är klar">Beställ igen</button></li>)}
-    </ul> : <p>Du har inga tidigare beställningar.</p> : null}
+    </ul> : demoOrders.length ? null : <p>Du har inga tidigare beställningar.</p> : null}
+    {section?.path === "/account/orders" && !loading && !error && demoOrders.length ? <><h2>Testbeställningar · Testläge</h2><ul className="account-order-list">
+      {demoOrders.map(order => <li key={order.reference}><a href={`/demo/mock-order/${order.reference}`}>{order.reference}</a><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span><span>Ingen riktig betalning</span></li>)}
+    </ul></> : null}
     {section?.path === "/account/active-order" && !loading && !error ? <p>{activeOrder ? `Beställning #${activeOrder.order_number}` : "Du har ingen aktiv beställning."}</p> : null}
     {section?.path === "/account/addresses" && !loading ? <p>Du har inga sparade adresser.</p> : null}
     {section?.path === "/account/favorites" && !loading ? <p>Du har inga favoriter än.</p> : null}
