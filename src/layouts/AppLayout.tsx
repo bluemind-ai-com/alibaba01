@@ -74,10 +74,28 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    const update = () => setKeyboardVisible(window.innerHeight - viewport.height > 150);
+    let lastBottom = -1;
+    const update = () => {
+      const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      const rounded = Math.round(bottom);
+      if (rounded !== lastBottom) {
+        document.documentElement.style.setProperty("--customer-visible-bottom", `${rounded}px`);
+        lastBottom = rounded;
+      }
+      setKeyboardVisible(bottom > 150);
+    };
     viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, { passive: true });
     update();
-    return () => viewport.removeEventListener("resize", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update);
+      document.documentElement.style.removeProperty("--customer-visible-bottom");
+    };
   }, []);
 
   useEffect(() => {
@@ -367,11 +385,7 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         <CustomerSessionContext.Provider value={Boolean(customerEmail)}><PageBoundary key={currentPath}>{!customerReady ? <div className="customer-session-loading" role="status" aria-label="Kontrollerar inloggning">{customerSessionError ? <><p>Inloggningen kunde inte kontrolleras. Kontrollera anslutningen och försök igen.</p><button type="button" onClick={() => { setCustomerSessionError(false); currentCustomer().then(profile => { setCustomerEmail(profile?.email ?? null); setCustomerReady(true); }).catch(() => setCustomerSessionError(true)); }}>Försök igen</button></> : <span className="customer-session-spinner" />}</div> : customerProtectedPath && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : customerEmail && currentPath === "/cart" ? <CustomerCartPage /> : customerEmail && currentPath === "/notifications" ? <CustomerNotificationsPage /> : children}</PageBoundary></CustomerSessionContext.Provider>
       </main>
       {customerEmail && !isAuthOpen && !isCartOpen && !isMenuOpen && !keyboardVisible && currentPath !== "/demo/checkout" ? <nav className="customer-bottom-nav" aria-label="Kundnavigation" style={{ "--active-tab": activeCustomerTab } as CSSProperties}>
-        <span className="customer-nav-indicator" aria-hidden="true">
-          {activeCustomerTab === 0 ? <UtensilsCrossed size={21} /> : activeCustomerTab === 1 ? <TakeawayBagIcon size={21} /> : activeCustomerTab === 2 ? <Bell size={21} /> : <UserRound size={21} />}
-          <span>{["Meny", "Korg", "Notiser", "Konto"][activeCustomerTab]}</span>
-          {activeCustomerTab === 1 && bagAnimation.count > 0 ? <small className="customer-nav-count">{bagAnimation.count}</small> : null}
-        </span>
+        <span className="customer-nav-indicator" aria-hidden="true" />
         <a href="/menu" aria-current={currentPath === "/menu" ? "page" : undefined}><UtensilsCrossed size={21} aria-hidden="true" /><span>Meny</span></a>
         <a href="/cart" aria-current={currentPath === "/cart" ? "page" : undefined}><TakeawayBagIcon size={21} /><span>Korg</span>{bagAnimation.count > 0 ? <small className="customer-nav-count">{bagAnimation.count}</small> : null}</a>
         <a href="/notifications" aria-current={currentPath === "/notifications" ? "page" : undefined}><Bell size={21} aria-hidden="true" /><span>Notiser</span></a>

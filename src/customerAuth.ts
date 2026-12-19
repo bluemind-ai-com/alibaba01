@@ -17,6 +17,14 @@ type Session = { token: string; user: { role: string; email: string } };
 let accessToken: string | null = null;
 let expiresAt = 0;
 let refreshPromise: Promise<boolean> | null = null;
+let profileCache: CustomerProfile | null = null;
+let profileCachedAt = 0;
+let profileRequest: Promise<CustomerProfile | null> | null = null;
+let avatarCache: Blob | null = null;
+let profileGeneration = 0;
+
+export function peekCustomerProfile() { return profileCache; }
+function clearProfileCache() { profileGeneration++; profileCache = null; profileCachedAt = 0; profileRequest = null; avatarCache = null; }
 
 function legacyToken() {
   try {
@@ -30,6 +38,7 @@ function legacyToken() {
 }
 
 function clearSession() {
+  clearProfileCache();
   accessToken = null;
   expiresAt = 0;
   try { localStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
@@ -99,6 +108,7 @@ async function authenticate(path: string, body: object) {
     throw new Error(loginError);
   }
   saveSession(result);
+  clearProfileCache();
   return result.user;
 }
 
@@ -123,16 +133,28 @@ export async function signInWithGoogle(credential: string) {
     throw new Error("Google-inloggningen misslyckades. Försök igen.");
   }
   saveSession(result);
+  clearProfileCache();
   return result.user;
 }
 
 export async function currentCustomer() {
   if (import.meta.env.DEV && isCustomerPreview()) return { email: "preview@alibaba.invalid", display_name: "Mohamed", phone: null };
-  if (!await sessionToken()) return null;
-  const response = await customerFetch("/my/profile");
-  if (response.status === 403) { clearSession(); return null; }
-  if (!response.ok) throw new Error("Kunde inte hämta kontot. Försök igen.");
-  return (await response.json() as { profile: CustomerProfile }).profile;
+  if (profileCache && Date.now() - profileCachedAt < 5 * 60_000) return profileCache;
+  if (profileRequest) return profileRequest;
+  const generation = profileGeneration;
+  const request = (async () => {
+    if (!await sessionToken()) return null;
+    const response = await customerFetch("/my/profile");
+    if (response.status === 403) { clearSession(); return null; }
+    if (!response.ok) throw new Error("Kunde inte hämta kontot. Försök igen.");
+    const profile = (await response.json() as { profile: CustomerProfile }).profile;
+    if (generation !== profileGeneration) return null;
+    profileCache = profile;
+    profileCachedAt = Date.now();
+    return profile;
+  })();
+  profileRequest = request;
+  try { return await request; } finally { if (profileRequest === request) profileRequest = null; }
 }
 
 export async function customerOrders() {
@@ -143,22 +165,34 @@ export async function customerOrders() {
 }
 
 export async function saveCustomerProfile(displayName: string, phone: string) {
+  const generation = profileGeneration;
   const response = await customerFetch("/my/profile", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ displayName, phone }),
   });
   if (!response.ok) throw new Error("Profilen kunde inte sparas. Försök igen.");
-  return (await response.json() as { profile: { email: string; display_name: string; phone: string | null } }).profile;
+  const profile = (await response.json() as { profile: CustomerProfile }).profile;
+  if (generation === profileGeneration) {
+    profileCache = { ...profileCache, ...profile };
+    profileCachedAt = Date.now();
+  }
+  return profile;
 }
 
 export async function customerAvatar() {
+  if (avatarCache) return URL.createObjectURL(avatarCache);
+  const generation = profileGeneration;
   const response = await customerFetch("/my/profile/avatar");
   if (!response.ok) return null;
-  return URL.createObjectURL(await response.blob());
+  const blob = await response.blob();
+  if (generation !== profileGeneration) return null;
+  avatarCache = blob;
+  return URL.createObjectURL(avatarCache);
 }
 
 export async function uploadCustomerAvatar(file: File) {
+  const generation = profileGeneration;
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024 || file.size === 0) {
     throw new Error("Välj en JPG-, PNG- eller WebP-bild på högst 2 MB.");
   }
@@ -166,11 +200,20 @@ export async function uploadCustomerAvatar(file: File) {
   body.append("image", file);
   const response = await customerFetch("/my/profile/avatar", { method: "POST", body });
   if (!response.ok) throw new Error("Profilbilden kunde inte sparas. Försök igen.");
+  if (generation === profileGeneration) {
+    avatarCache = file;
+    if (profileCache) profileCache = { ...profileCache, has_avatar: true };
+  }
 }
 
 export async function removeCustomerAvatar() {
+  const generation = profileGeneration;
   const response = await customerFetch("/my/profile/avatar/remove", { method: "POST" });
   if (!response.ok) throw new Error("Profilbilden kunde inte tas bort. Försök igen.");
+  if (generation === profileGeneration) {
+    avatarCache = null;
+    if (profileCache) profileCache = { ...profileCache, has_avatar: false };
+  }
 }
 
 export async function sendCustomerComplaint(category: "complaint" | "suggestion" | "praise" | "other", details: string, orderNumber?: number) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, Camera, ChevronRight, ClipboardList, Heart, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
-import { currentCustomer, customerAvatar, customerOrders, removeCustomerAvatar, saveCustomerProfile, sendCustomerComplaint, signOut, uploadCustomerAvatar } from "../customerAuth";
+import { currentCustomer, customerAvatar, customerOrders, peekCustomerProfile, removeCustomerAvatar, saveCustomerProfile, sendCustomerComplaint, signOut, uploadCustomerAvatar } from "../customerAuth";
 import "../styles/account.css";
 
 const sections = [
@@ -18,12 +18,12 @@ type Order = { id: string; order_number: number; status: string; total_ore: numb
 
 export function AccountPage({ path }: { path: string }) {
   const section = sections.find(item => item.path === path);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(peekCustomerProfile);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarRevision, setAvatarRevision] = useState(0);
   const imageInput = useRef<HTMLInputElement>(null);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!peekCustomerProfile());
   const [error, setError] = useState(false);
   const [sheet, setSheet] = useState<"feedback" | "logout" | null>(null);
   const sheetRef = useRef<HTMLDialogElement>(null);
@@ -55,7 +55,7 @@ export function AccountPage({ path }: { path: string }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    setLoading(path === "/account/profile" || path === "/account" ? !peekCustomerProfile() : true);
     setError(false);
     const request = path === "/account/profile" || path === "/account" ? currentCustomer().then(value => { if (active) { setProfile(value); setDraftName(value?.display_name ?? ""); setDraftPhone(value?.phone ?? ""); } })
       : path === "/account/orders" || path === "/account/active-order" ? customerOrders().then(value => { if (active) setOrders(value as Order[]); })

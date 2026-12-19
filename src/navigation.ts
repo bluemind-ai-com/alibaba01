@@ -89,7 +89,8 @@ function renderNavigation(change: () => void, destinationPath = location.pathnam
   // Recovery screens also use the fallback to avoid WebKit snapshot crashes.
   const modalLocked = document.body.style.position === "fixed" || Boolean(document.querySelector("main[inert], .app-error"))
     || destinationPath === "/demo/checkout" || new URL(renderedLocation).pathname === "/demo/checkout";
-  if (document.startViewTransition && !reduced && !modalLocked) {
+  const customerNavigation = Boolean(document.querySelector(".customer-bottom-nav"));
+  if (document.startViewTransition && !reduced && !modalLocked && !customerNavigation) {
     transition = document.startViewTransition(update);
     // Snapshot failures must never prevent navigation or become unhandled rejections.
     void transition.ready.catch(() => undefined);
