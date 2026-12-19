@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Wallet } from "lucide-react";
 import { useDemoCart } from "./DemoCartContext";
 import { demoProducts } from "./menuData";
@@ -6,11 +6,13 @@ import { DemoLink, getOrderType, withOrderType } from "./navigation";
 import { paymentLabels, receiptLines, type OrderType, type PaymentMethod } from "./orderModel";
 import { OrderLines } from "./DemoUi";
 import { DeliveryAddressSection } from "./delivery/DeliveryAddressSection";
+import type { DeliveryAddress } from "./delivery/addressModel";
 import { CardPaymentPreview } from "./CardPaymentPreview";
 import { useNavigationDraft } from "../hooks/useNavigationDraft";
 import { replacePageUrl } from "../navigation";
 import { navigate } from "./navigation";
 import { saveSimulation, type SimulatedMethod } from "./paymentSimulation";
+import { createTestOrder, testOrderAccess } from "./testOrderService";
 
 const methods: SimulatedMethod[] = ["swish", "apple", "google", "visa", "mastercard"];
 const paymentMarks: Record<PaymentMethod, string[]> = {
@@ -23,11 +25,23 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
   const totalLabel = simulationOnly && !cart.count ? `${(pricedLines.reduce((sum, line) => sum + line.quantity * line.unitPriceOre, 0) / 100).toLocaleString("sv-SE")} kr` : cart.totalLabel;
   const [orderType, setOrderType] = useNavigationDraft<OrderType | "delivery" | null>("checkout:orderType", getOrderType);
   const [method, setMethod] = useState<SimulatedMethod | null>(null);
+  const [access, setAccess] = useState<"checking" | "linked" | "local">("checking");
+  const [deliveryAddress, setDeliveryAddress] = useState<DeliveryAddress | null>(null);
+  const onAddressChange = useCallback((address: DeliveryAddress | null) => setDeliveryAddress(address), []);
   const [paymentError, setPaymentError] = useState("");
   const [processing, setProcessing] = useState(false);
   const inFlight = useRef(false);
+  const attempt = useRef<{ signature: string; id: string } | null>(null);
+  useEffect(() => {
+    if (!simulationOnly) return;
+    let active = true;
+    testOrderAccess().then(allowed => { if (active) setAccess(allowed ? "linked" : "local"); }).catch(() => { if (active) setAccess("local"); });
+    return () => { active = false; };
+  }, [simulationOnly]);
   async function completeSimulation() {
-    if (inFlight.current || !simulationOnly || !method || !orderType || orderType === "delivery" || !cart.ready || cart.verifying || !displayLines.length) return;
+    if (inFlight.current || !simulationOnly || access === "checking" || !method || !orderType || !cart.ready || cart.verifying || !displayLines.length) return;
+    if (orderType === "delivery" && !deliveryAddress) { setPaymentError("Bekräfta en leveransadress för att fortsätta."); return; }
+    if (access === "linked" && (!cart.count || cart.syncError)) { setPaymentError("Lägg till produkter i varukorgen och försök igen."); return; }
     inFlight.current = true;
     setProcessing(true);
     setPaymentError("");
@@ -35,7 +49,16 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
       const lines = receiptLines(displayLines, demoProducts);
       if (lines.length !== displayLines.length) throw new Error("Varukorgen behöver uppdateras innan du fortsätter.");
       await new Promise(resolve => setTimeout(resolve, 800));
-      saveSimulation({ reference: `TEST-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, method, orderType, lines, totalOre: lines.reduce((sum, line) => sum + line.quantity * line.unitPriceOre, 0) });
+      let reference = `TEST-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+      if (access === "linked") {
+        const signature = JSON.stringify([method, orderType, displayLines, deliveryAddress]);
+        if (attempt.current?.signature !== signature) attempt.current = { signature, id: crypto.randomUUID() };
+        const order = await createTestOrder({ requestId: attempt.current.id, method, orderType, lines: displayLines,
+          delivery: deliveryAddress ? { address: `${deliveryAddress.street}, ${deliveryAddress.postalCode} ${deliveryAddress.city}`, instructions: [deliveryAddress.apartment, deliveryAddress.floor].filter(Boolean).join(", ") } : undefined });
+        reference = order.reference;
+        cart.consume(displayLines);
+      }
+      saveSimulation({ reference, method, orderType, lines, totalOre: lines.reduce((sum, line) => sum + line.quantity * line.unitPriceOre, 0), linked: access === "linked" });
       navigate("/demo/payment-simulation/confirmation");
     } catch (error) {
       setPaymentError(error instanceof Error ? error.message : "Testbetalningen kunde inte slutföras. Försök igen.");
@@ -67,7 +90,7 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
             }} aria-describedby={orderType === "delivery" ? "delivery-unavailable" : undefined} />
             <span>Hemleverans</span>
           </label>
-          <DeliveryAddressSection active={orderType === "delivery"} />
+          <DeliveryAddressSection active={orderType === "delivery"} testMode={simulationOnly} onAddressChange={onAddressChange} />
         </fieldset>
       </section>
       <section className="demo-payment-section">
@@ -82,9 +105,9 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
           </label>)}
         </fieldset>
         {method === "visa" || method === "mastercard" ? <CardPaymentPreview brand={method} /> : method ? <section className="checkout-card-preview" aria-label={`${paymentLabels[method]} i testläge`}><h2>{paymentLabels[method]} · Testläge</h2><p className="demo-muted">Ingen betalningsapp öppnas och inga pengar dras.</p></section> : null}
-        {simulationOnly ? <p className="demo-muted checkout-demo-status">Testläge · Ingen riktig betalning eller beställning skickas. Varukorgen ändras inte.</p> : <p className="demo-muted checkout-demo-status">Beställning och betalning är inte tillgängliga just nu. <DemoLink href="/demo/payment-simulation">Testa betalflödet</DemoLink></p>}
+        {simulationOnly ? <p className="demo-muted checkout-demo-status">{access === "checking" ? "Kontrollerar testläget…" : access === "linked" ? "Testläge · Beställningen sparas separat och visas i Orders. Ingen riktig betalning görs." : "Lokal förhandsvisning · Ingen beställning skickas och varukorgen ändras inte."}</p> : <p className="demo-muted checkout-demo-status">Beställning och betalning är inte tillgängliga just nu. <DemoLink href="/demo/payment-simulation">Testa betalflödet</DemoLink></p>}
         {paymentError ? <p className="demo-muted checkout-demo-status" role="alert">{paymentError}</p> : null}
-        <button className="demo-primary" type="button" disabled={!simulationOnly || processing || cart.verifying || cart.syncError || !method || !orderType || orderType === "delivery"} onClick={completeSimulation}>
+        <button className="demo-primary" type="button" disabled={!simulationOnly || access === "checking" || processing || cart.verifying || (access === "linked" && (cart.syncError || !cart.count)) || !method || !orderType || (orderType === "delivery" && !deliveryAddress)} onClick={completeSimulation}>
           <Wallet size={19} />{processing ? "Behandlar testbetalning…" : "Slutför beställning"}
         </button>
       </section>

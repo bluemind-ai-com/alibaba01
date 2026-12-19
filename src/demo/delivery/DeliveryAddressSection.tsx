@@ -7,7 +7,7 @@ import { useNavigationDraft } from "../../hooks/useNavigationDraft";
 
 function readSaved() { try { return readRememberedAddress(localStorage); } catch { return null; } }
 
-export function DeliveryAddressSection({ active }: { active: boolean }) {
+export function DeliveryAddressSection({ active, testMode = false, onAddressChange }: { active: boolean; testMode?: boolean; onAddressChange?: (address: DeliveryAddress | null) => void }) {
   const [saved, setSaved] = useState(readSaved);
   const [confirmed, setConfirmed] = useNavigationDraft<DeliveryAddress | null>("checkout:deliveryAddress", null);
   const [draft, setDraft] = useNavigationDraft("checkout:deliveryDraft", emptyAddress);
@@ -26,17 +26,18 @@ export function DeliveryAddressSection({ active }: { active: boolean }) {
     return () => window.removeEventListener("storage", refresh);
   }, []);
   const displayed = confirmed ?? saved;
+  useEffect(() => { onAddressChange?.(active ? confirmed : null); }, [active, confirmed, onAddressChange]);
 
   return <>
     {active ? <div className="delivery-checkout-details">
-      <p className="delivery-unavailable" id="delivery-unavailable">Hemleverans kan inte beställas ännu. Leveransområde, avgifter och orderhantering är inte klara. Ingen leveransbetalning kan genomföras.</p>
+      <p className="delivery-unavailable" id="delivery-unavailable">{testMode ? "Testläge · Ingen riktig leverans beställs." : "Hemleverans kan inte beställas ännu. Leveransområde, avgifter och orderhantering är inte klara. Ingen leveransbetalning kan genomföras."}</p>
       {displayed ? <div className="delivery-address-card">
         <h3>Din leveransadress</h3>
         <address>{displayed.street}<br />{displayed.postalCode} {displayed.city}
           {displayed.apartment ? <><br />Lägenhet {displayed.apartment}</> : null}
           {displayed.floor ? <><br />Våning {displayed.floor}</> : null}
           <br />{handoffTypes[displayed.handoff]}</address>
-        {confirmed ? <p className="delivery-help">Adressen är bekräftad för denna kassa. Hemleverans är ännu inte tillgänglig.</p> : <button className="delivery-primary" type="button" onClick={() => { setConfirmed({ ...displayed }); setNotice(""); }}>Använd denna adress</button>}
+        {confirmed ? <p className="delivery-help">{testMode ? "Adressen används endast för testbeställningen." : "Adressen är bekräftad för denna kassa. Hemleverans är ännu inte tillgänglig."}</p> : <button className="delivery-primary" type="button" onClick={() => { setConfirmed({ ...displayed }); setNotice(""); }}>Använd denna adress</button>}
         <div className="delivery-card-actions">
           <button type="button" className="delivery-text-button" onClick={() => { setDraft({ ...displayed }); setOpen(true); }}><Pencil size={16} aria-hidden="true" />Ändra</button>
           <button type="button" className="delivery-text-button" onClick={() => { setDraft(emptyAddress()); setOpen(true); }}>Annan adress</button>

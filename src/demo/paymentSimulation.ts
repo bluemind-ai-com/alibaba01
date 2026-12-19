@@ -4,9 +4,10 @@ export type SimulatedMethod = "swish" | "apple" | "google" | "visa" | "mastercar
 export type SimulatedReceipt = {
   reference: string;
   method: SimulatedMethod;
-  orderType: OrderType;
+  orderType: OrderType | "delivery";
   lines: ReceiptLine[];
   totalOre: number;
+  linked?: boolean;
 };
 
 let latestSimulation: SimulatedReceipt | null = null;

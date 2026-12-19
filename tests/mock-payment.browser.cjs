@@ -35,7 +35,7 @@ const site = process.env.TEST_SITE || 'http://127.0.0.1:5199';
       try {
         await page.goto(`${site}/demo/payment-simulation`);
         await page.getByRole('heading', { name: 'Kassan' }).waitFor();
-        await page.getByText('Testläge · Ingen riktig betalning eller beställning skickas. Varukorgen ändras inte.').waitFor();
+        await page.getByText('Lokal förhandsvisning · Ingen beställning skickas och varukorgen ändras inte.').waitFor();
         await page.getByRole('radio', { name: 'Hämta själv' }).check();
         await page.locator(`input[name="payment-method"][value="${method}"]`).check();
         if (method === 'visa' || method === 'mastercard') {
