@@ -1,7 +1,6 @@
 export type AddressSuggestion = { street: string; postalCode: string; city: string };
 
-// Only an explicitly approved same-origin proxy may handle coordinates. No public
-// geocoder, API key, provider account, or real delivery endpoint is enabled here.
+// Coordinates only go to the authenticated same-origin backend proxy.
 export function approvedLookupPath(path: unknown): string | null {
   return typeof path === "string" && /^\/api\/[a-zA-Z0-9/_-]+$/.test(path) ? path : null;
 }

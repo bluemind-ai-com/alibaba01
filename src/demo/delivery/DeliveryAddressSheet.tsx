@@ -26,6 +26,7 @@ export function DeliveryAddressSheet({ open, draft, onDraft, hasSaved, onClose, 
   useEffect(() => {
     if (!open) return;
     let active = true;
+    setLookupReady(false);
     customerRequest("/my/reverse-geocode/config").then(async response => {
       const result = response.ok ? await response.json() as { enabled: boolean } : { enabled: false };
       if (active) setLookupReady(result.enabled);
