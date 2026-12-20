@@ -15,7 +15,8 @@ function ensureEntryKey() {
 
 export function isInternalRoute(url: URL) {
   return url.origin === location.origin && (
-    ["/", "/menu", "/about", "/contact", "/cart", "/notifications", "/account", "/account/profile", "/account/orders", "/account/active-order", "/account/addresses", "/account/favorites", "/account/notifications", "/account/security"].includes(url.pathname)
+    ["/", "/menu", "/about", "/contact", "/cart", "/messages", "/notifications", "/account", "/account/profile", "/account/orders", "/account/active-order", "/account/addresses", "/account/favorites", "/account/notifications", "/account/security"].includes(url.pathname)
+    || /^\/messages\/[0-9a-f-]{36}$/.test(url.pathname)
     || (__DEMO_MENU__ && /^\/(menu\/product|demo\/order)\/[^/]+$/.test(url.pathname))
     || (__DEMO_MENU__ && url.pathname === "/demo/checkout")
   );
@@ -69,7 +70,7 @@ function renderNavigation(change: () => void, destinationPath = location.pathnam
   const currentRevision = ++revision;
   transition?.skipTransition();
   fallbackAnimation?.cancel();
-  const tabIndex = (path: string) => path === "/menu" ? 0 : path === "/cart" ? 1 : path === "/notifications" ? 2 : path.startsWith("/account") ? 3 : -1;
+  const tabIndex = (path: string) => path === "/menu" ? 0 : path === "/cart" ? 1 : path.startsWith("/messages") ? 2 : path.startsWith("/account") ? 3 : -1;
   const from = tabIndex(new URL(renderedLocation).pathname);
   const to = tabIndex(destinationPath);
   const tabDirection = document.querySelector(".customer-bottom-nav") && from >= 0 && to >= 0 && from !== to

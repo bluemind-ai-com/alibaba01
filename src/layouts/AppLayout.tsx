@@ -6,6 +6,8 @@ import { CustomerSessionContext } from "../components/ErrorPage";
 import { CartDrawerContent } from "../components/CartDrawerContent";
 import { CustomerCartPage } from "../pages/CustomerCartPage";
 import { CustomerNotificationsPage } from "../pages/CustomerNotificationsPage";
+import { CustomerMessagesPage } from "../pages/CustomerMessagesPage";
+import { connectCustomerMessages, messagingRequest, onMessagesUpdated } from "../customerMessaging";
 import { ActiveOrderBanner } from "../components/ActiveOrderBanner";
 import { AuthBottomSheet } from "../components/AuthBottomSheet";
 import { currentCustomer, googleChallenge, register, signIn, signInWithGoogle, signOut } from "../customerAuth";
@@ -55,6 +57,42 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const [customerEmail, setCustomerEmail] = useState<string | null>(null);
   const [customerReady, setCustomerReady] = useState(false);
   const [customerSessionError, setCustomerSessionError] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  const [messageToast, setMessageToast] = useState(false);
+  const [messageToastConversation, setMessageToastConversation] = useState<string | null>(null);
+  const unreadRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!customerEmail) { setUnreadMessages(0); unreadRef.current = null; return; }
+    let active = true;
+    const refresh = async () => {
+      try {
+        const result = await messagingRequest<{ count: number }>("/unread");
+        if (active) {
+          if (unreadRef.current !== null && result.count > unreadRef.current) {
+            setMessageToast(true);
+            void messagingRequest<{ conversations: Array<{ id: string; unread_count: number }> }>("/conversations").then(list => {
+              if (active) setMessageToastConversation(list.conversations.find(chat => chat.unread_count > 0)?.id ?? null);
+            }).catch(() => undefined);
+          }
+          unreadRef.current = result.count;
+          setUnreadMessages(result.count);
+        }
+      } catch { /* The next socket event or polling interval will retry. */ }
+    };
+    const disconnect = connectCustomerMessages();
+    const unsubscribe = onMessagesUpdated(event => {
+      const detail = (event as CustomEvent<{ type?: string; conversationId?: string }>).detail;
+      if (detail?.type === "message" && detail.conversationId) { setMessageToastConversation(detail.conversationId); setMessageToast(true); }
+      void refresh();
+    });
+    void refresh();
+    return () => { active = false; disconnect(); unsubscribe(); };
+  }, [customerEmail]);
+  useEffect(() => {
+    if (!messageToast) return;
+    const timer = window.setTimeout(() => setMessageToast(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, [messageToast]);
   useEffect(() => { if (customerReady) demoCart?.activateCustomer(customerEmail); }, [customerReady, customerEmail]);
   const [logoutError, setLogoutError] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -67,9 +105,9 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
   const isHomePage = currentPath === "/";
   const isContactPage = currentPath === "/contact";
   const isMenuPage = currentPath === "/menu";
-  const customerProtectedPath = currentPath.startsWith("/account") || currentPath === "/notifications";
+  const customerProtectedPath = currentPath.startsWith("/account") || currentPath === "/notifications" || currentPath.startsWith("/messages");
   const showFooter = !customerEmail && shouldShowFooter(currentPath, orderingPage);
-  const activeCustomerTab = currentPath === "/cart" ? 1 : currentPath === "/notifications" ? 2 : currentPath.startsWith("/account") ? 3 : 0;
+  const activeCustomerTab = currentPath === "/cart" ? 1 : currentPath.startsWith("/messages") ? 2 : currentPath.startsWith("/account") ? 3 : 0;
   const pageClass = (className: string, homeClass?: string) => isHomePage ? homeClass : className;
 
   useEffect(() => {
@@ -382,15 +420,16 @@ export function AppLayout({ children, currentPath = "/", orderingPage = false, o
         returnFocusRef={menuTriggerRef}
       />
 
-      {customerEmail && (currentPath === "/menu" || currentPath === "/cart" || currentPath === "/notifications" || currentPath.startsWith("/account")) ? <ActiveOrderBanner customerEmail={customerEmail} /> : null}
+      {customerEmail && (currentPath === "/menu" || currentPath === "/cart" || currentPath === "/notifications" || currentPath.startsWith("/messages") || currentPath.startsWith("/account")) ? <ActiveOrderBanner customerEmail={customerEmail} /> : null}
+      {customerEmail && messageToast && !currentPath.startsWith("/messages") ? <button className="customer-message-toast" type="button" onClick={() => { setMessageToast(false); navigate(messageToastConversation ? `/messages/${messageToastConversation}` : "/messages"); }}>Nytt meddelande</button> : null}
       <main className={pageClass("app-main")} inert={isAuthOpen}>
-        <CustomerSessionContext.Provider value={Boolean(customerEmail)}><PageBoundary key={currentPath}>{!customerReady ? <div className="customer-session-loading" role="status" aria-label="Kontrollerar inloggning">{customerSessionError ? <><p>Inloggningen kunde inte kontrolleras. Kontrollera anslutningen och försök igen.</p><button type="button" onClick={() => { setCustomerSessionError(false); currentCustomer().then(profile => { setCustomerEmail(profile?.email ?? null); setCustomerReady(true); }).catch(() => setCustomerSessionError(true)); }}>Försök igen</button></> : <span className="customer-session-spinner" />}</div> : customerProtectedPath && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : customerEmail && currentPath === "/cart" ? <CustomerCartPage /> : customerEmail && currentPath === "/notifications" ? <CustomerNotificationsPage /> : children}</PageBoundary></CustomerSessionContext.Provider>
+        <CustomerSessionContext.Provider value={Boolean(customerEmail)}><PageBoundary key={currentPath}>{!customerReady ? <div className="customer-session-loading" role="status" aria-label="Kontrollerar inloggning">{customerSessionError ? <><p>Inloggningen kunde inte kontrolleras. Kontrollera anslutningen och försök igen.</p><button type="button" onClick={() => { setCustomerSessionError(false); currentCustomer().then(profile => { setCustomerEmail(profile?.email ?? null); setCustomerReady(true); }).catch(() => setCustomerSessionError(true)); }}>Försök igen</button></> : <span className="customer-session-spinner" />}</div> : customerProtectedPath && !customerEmail ? <section className="account-page"><h1>Logga in</h1><p>Logga in för att visa ditt konto.</p><button className="account-primary" type="button" onClick={() => openAuthSheet()}>Logga in</button></section> : customerEmail && currentPath === "/cart" ? <CustomerCartPage /> : customerEmail && currentPath === "/notifications" ? <CustomerNotificationsPage /> : customerEmail && currentPath.startsWith("/messages") ? <CustomerMessagesPage conversationId={currentPath.split("/")[2]} /> : children}</PageBoundary></CustomerSessionContext.Provider>
       </main>
       {customerEmail && !isAuthOpen && !isCartOpen && !isMenuOpen && !keyboardVisible && currentPath !== "/demo/checkout" ? <nav className="customer-bottom-nav" aria-label="Kundnavigation" style={{ "--active-tab": activeCustomerTab } as CSSProperties}>
         <span className="customer-nav-indicator" aria-hidden="true" />
         <a href="/menu" aria-current={currentPath === "/menu" ? "page" : undefined}><UtensilsCrossed size={21} aria-hidden="true" /><span>Meny</span></a>
         <a href="/cart" aria-current={currentPath === "/cart" ? "page" : undefined}><TakeawayBagIcon size={21} /><span>Korg</span>{bagAnimation.count > 0 ? <small className="customer-nav-count">{bagAnimation.count}</small> : null}</a>
-        <a href="/notifications" aria-current={currentPath === "/notifications" ? "page" : undefined}><Bell size={21} aria-hidden="true" /><span>Notiser</span></a>
+        <a href="/messages" aria-current={currentPath.startsWith("/messages") ? "page" : undefined}><MessageCircle size={21} aria-hidden="true" /><span>Meddelanden</span>{unreadMessages > 0 ? <small className="customer-nav-count">{unreadMessages}</small> : null}</a>
         <a href="/account" aria-current={currentPath.startsWith("/account") ? "page" : undefined}><UserRound size={21} aria-hidden="true" /><span>Konto</span></a>
       </nav> : null}
       {isMenuPage && !customerEmail && demoCart && demoCart.count > 0 && !isMenuOpen && !isCartOpen && !isAuthOpen ? <button className="menu-floating-order" type="button" aria-controls="cart-drawer" onClick={() => setIsCartOpen(true)}>
