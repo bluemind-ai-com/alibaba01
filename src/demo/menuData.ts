@@ -207,7 +207,6 @@ export const demoCategories: DemoCategory[] = [
 export const demoProducts = demoCategories.flatMap(category => category.products);
 const productsByKey = new Map(demoProducts.map(product => [product.key, product]));
 export function getDemoProduct(key: string) { return productsByKey.get(key); }
-const legacyProducts = [...demoProducts];
 
 export type LiveCatalog = {
   categories: { id: string; name: string }[];
@@ -233,7 +232,7 @@ export function applyLiveCatalog(catalog: LiveCatalog) {
     return { slug: category.id, name: category.name, emoji: old?.emoji ?? "", products };
   });
   demoCategories.splice(0, demoCategories.length, ...categories);
-  demoProducts.splice(0, demoProducts.length, ...legacyProducts, ...categories.flatMap(category => category.products));
+  demoProducts.splice(0, demoProducts.length, ...categories.flatMap(category => category.products));
   productsByKey.clear();
   for (const product of demoProducts) productsByKey.set(product.key, product);
 }
