@@ -9,8 +9,31 @@ import { FoodCatchGame } from "./FoodCatchGame";
 import { DemoCheckoutPage } from "./DemoCheckoutPage";
 import { backToMenu, navigate, useDemoPath, withOrderType } from "./navigation";
 import "./demoOrdering.css";
+import { useCallback, useEffect, useState } from "react";
+import { applyLiveCatalog, type LiveCatalog } from "./menuData";
+
+const catalogUrl = "https://alibaba-backend-p1zo.onrender.com/api/v1/menu/catalog";
 
 export default function DemoPreview() {
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const refresh = useCallback(async () => {
+    try {
+      const response = await fetch(catalogUrl, { cache: "no-store" });
+      if (!response.ok) throw new Error("Catalog unavailable");
+      applyLiveCatalog(await response.json() as LiveCatalog);
+      setReady(true); setFailed(false);
+    } catch { setFailed(true); }
+  }, []);
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(); }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+  if (!ready) return <section className="demo-ordering" role="status">
+    <p>{failed ? "Menyn kan inte hämtas just nu." : "Hämtar menyn…"}</p>
+    {failed && <button className="demo-primary" onClick={() => void refresh()}>Försök igen</button>}
+  </section>;
   return <DemoCartProvider><DemoFlowProvider><DemoRoutes /></DemoFlowProvider></DemoCartProvider>;
 }
 

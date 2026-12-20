@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wallet } from "lucide-react";
 import { useDemoCart } from "./DemoCartContext";
-import { demoProducts } from "./menuData";
+import { demoProducts, getDemoProduct } from "./menuData";
 import { DemoLink, getOrderType, withOrderType } from "./navigation";
 import { paymentLabels, receiptLines, type OrderType, type PaymentMethod } from "./orderModel";
 import { OrderLines } from "./DemoUi";
@@ -65,6 +65,18 @@ export function DemoCheckoutPage({ simulationOnly = false }: { simulationOnly?: 
     try {
       const lines = receiptLines(displayLines, demoProducts);
       if (lines.length !== displayLines.length) throw new Error("Varukorgen behöver uppdateras innan du fortsätter.");
+      const items = displayLines.map(line => {
+        const product = getDemoProduct(line.productKey);
+        if (!product?.backendId || line.selections.exclusions?.length) throw new Error("En produkt behöver väljas om från den aktuella menyn.");
+        return { productId: product.backendId, quantity: line.quantity,
+          optionIds: Object.entries(line.selections).filter(([group]) => group !== "exclusions").flatMap(([, choices]) => choices) };
+      });
+      const quoteResponse = await fetch("https://alibaba-backend-p1zo.onrender.com/api/v1/menu/quote", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }), cache: "no-store",
+      });
+      if (!quoteResponse.ok) throw new Error("Menyn eller priset har ändrats. Välj om produkten och försök igen.");
+      const quote = await quoteResponse.json() as { totalOre: number };
+      if (quote.totalOre !== cart.totalOre) throw new Error("Priset har ändrats. Kontrollera varukorgen innan du fortsätter.");
       await new Promise(resolve => setTimeout(resolve, 800));
       const signature = JSON.stringify([method, orderType, displayLines, deliveryAddress]);
       const stored = sessionStorage.getItem("alibaba.mock-order-attempt");

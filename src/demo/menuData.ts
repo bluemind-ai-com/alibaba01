@@ -11,6 +11,7 @@ export type CustomizationGroup = {
 };
 export type DemoProduct = {
   key: string;
+  backendId?: string;
   categorySlug: string;
   name: string;
   priceOre: number;
@@ -206,6 +207,36 @@ export const demoCategories: DemoCategory[] = [
 export const demoProducts = demoCategories.flatMap(category => category.products);
 const productsByKey = new Map(demoProducts.map(product => [product.key, product]));
 export function getDemoProduct(key: string) { return productsByKey.get(key); }
+const legacyProducts = [...demoProducts];
+
+export type LiveCatalog = {
+  categories: { id: string; name: string }[];
+  products: { id: string; category_id: string; name: string; description: string; price_ore: number;
+    image_url: string | null; available: boolean; groups: { id: string; name: string; kind: "single" | "multiple";
+      required: boolean; options: { id: string; name: string; price_ore: number }[] }[] }[];
+};
+
+export function applyLiveCatalog(catalog: LiveCatalog) {
+  if (!Array.isArray(catalog.categories) || !Array.isArray(catalog.products) || catalog.products.length === 0) throw new Error("Catalog unavailable");
+  const categories = catalog.categories.map(category => {
+    const old = demoCategories.find(item => item.slug === category.id);
+    const products = catalog.products.filter(item => item.category_id === category.id).map(item => ({
+      key: item.id, backendId: item.id, categorySlug: category.id, name: item.name, priceOre: item.price_ore,
+      emoji: old?.emoji ?? "", imageUrl: item.image_url ?? undefined,
+      description: item.description, requiredOptions: undefined, recipeNeedsReview: false,
+      demo: true as const, available: item.available, images: item.image_url ? [item.image_url] : [],
+      descriptionVerificationStatus: "verified" as const, ingredients: [], allergens: [], allergenVerificationStatus: "unverified" as const,
+      ingredientExclusions: { verificationStatus: "unverified" as const, options: [] },
+      customizationGroups: item.groups.map(group => ({ key: group.id, name: group.name,
+        type: group.kind, required: group.required, options: group.options.map(option => ({ key: option.id, name: option.name, priceOre: option.price_ore })) })),
+    } satisfies DemoProduct));
+    return { slug: category.id, name: category.name, emoji: old?.emoji ?? "", products };
+  });
+  demoCategories.splice(0, demoCategories.length, ...categories);
+  demoProducts.splice(0, demoProducts.length, ...legacyProducts, ...categories.flatMap(category => category.products));
+  productsByKey.clear();
+  for (const product of demoProducts) productsByKey.set(product.key, product);
+}
 const sek = new Intl.NumberFormat("sv-SE", { style: "currency", currency: "SEK", maximumFractionDigits: 0 });
 export function formatDemoPrice(ore: number) { return sek.format(ore / 100); }
 export function normalizeMenuSearch(value: string) { return value.normalize("NFC").trim().toLocaleLowerCase("sv-SE"); }
