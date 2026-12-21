@@ -4,6 +4,7 @@ import { pageForPath } from "./pages/routes";
 import { usePathname } from "./navigation";
 import { PageBoundary, PageLoading } from "./components/PageBoundary";
 import { ErrorPage } from "./components/ErrorPage";
+import { ReviewPage } from "./pages/ReviewPage";
 
 let previewLoaded = false;
 const createPreview = (recoveryUrl?: string) => __DEMO_MENU__ ? lazy(async () => {
@@ -18,6 +19,7 @@ const initialPreview = createPreview();
 export function AppRouter() {
   const path = usePathname();
   const [DemoPreview, setPreview] = useState(() => initialPreview);
+  if (path === "/review") return <ReviewPage />;
   const retryPreview = () => {
     // WebKit retains failed module URLs. Reuse Vite's exact preload URL with a
     // fresh query only after an explicit bootstrap retry, never a payment action.

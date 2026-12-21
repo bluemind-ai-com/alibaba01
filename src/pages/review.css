@@ -1,0 +1,19 @@
+.review-page{min-height:100dvh;background:#f5efe6;color:#29180f;padding:calc(30px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));font-family:inherit}
+.review-content{width:min(100%,520px);margin:0 auto}
+.review-logo{display:block;object-fit:contain;margin:0 auto 20px}
+.review-page h1{text-align:center;font-size:clamp(27px,2rem,34px);line-height:1.2;margin:0 0 30px}
+.review-page form{display:grid;gap:12px}
+.review-stars{border:0;padding:0;margin:0 0 10px;text-align:center}
+.review-stars legend{width:100%;margin-bottom:9px;font-weight:600}
+.review-stars div{display:flex;justify-content:center;gap:5px}
+.review-stars button{width:52px;height:52px;display:grid;place-items:center;border:0;background:transparent;color:#79513b;cursor:pointer}
+.review-stars button:focus-visible,.review-submit:focus-visible{outline:2px solid #29180f;outline-offset:3px}
+.review-page label{font-weight:600;margin-top:8px}
+.review-page label span{font-weight:400;color:#6b625e}
+.review-page textarea,.review-page input{width:100%;box-sizing:border-box;border:1px solid #c9b9ab;border-radius:6px;background:#fff;color:#29180f;font:inherit;padding:12px;min-height:48px}
+.review-page textarea{resize:vertical;min-height:128px}
+.review-submit{min-height:52px;margin-top:12px;border:0;border-radius:6px;background:#29180f;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.review-submit:disabled{opacity:.55;cursor:not-allowed}
+.review-error{color:#a12727;margin:0}
+.review-thanks{text-align:center;padding-top:30px}
+.review-thanks p{line-height:1.5}
