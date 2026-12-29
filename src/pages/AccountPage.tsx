@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, Camera, ChevronRight, ClipboardList, Heart, LogOut, MapPin, MessageCircle, Package, ShieldCheck, UserRound, X } from "lucide-react";
 import { currentCustomer, customerAvatar, customerOrders, customerRequest, peekCustomerProfile, removeCustomerAvatar, saveCustomerProfile, sendCustomerComplaint, signOut, uploadCustomerAvatar } from "../customerAuth";
 import { displayOrderNumber } from "../orderNumber";
+import { ProductImage } from "../components/ProductImage";
+import { demoProducts, formatDemoPrice } from "../demo/menuData";
+import { productHref } from "../demo/navigation";
+import { useFavorites } from "../favorites";
 import "../styles/account.css";
 
 const sections = [
@@ -15,8 +19,13 @@ const sections = [
 ] as const;
 
 type Profile = NonNullable<Awaited<ReturnType<typeof currentCustomer>>> & { phone?: string | null };
-type Order = { id: string; order_number: number; status: string; total_ore: number; currency: string; created_at: string };
-type TestOrder = { reference: string; order_number?: number | string; status: string; created_at: string };
+type Order = { id: string; order_number: number; status: string; fulfilment: string; total_ore: number; currency: string; created_at: string };
+type TestOrder = { reference: string; order_number?: number | string; status: string; fulfilment: string; total_ore: number; created_at: string };
+const fulfilmentLabels: Record<string, string> = { delivery: "Leverans", pickup: "Avhämtning", dine_in: "Äta här" };
+const statusLabels: Record<string, string> = { new: "Väntar på bekräftelse", preparing: "Tillagas", ready: "Klar", picked: "Hämtad av förare", en_route: "På väg", dispatched: "På väg", delivered: "Levererad", completed: "Slutförd", cancelled: "Avbruten" };
+const sek = new Intl.NumberFormat("sv-SE", { style: "currency", currency: "SEK" });
+function orderDate(value: string) { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString("sv-SE") : "Datum saknas"; }
+function orderAmount(value: number) { return Number.isFinite(value) ? sek.format(value / 100) : "Belopp saknas"; }
 
 export function AccountPage({ path }: { path: string }) {
   const section = sections.find(item => item.path === path);
@@ -40,6 +49,7 @@ export function AccountPage({ path }: { path: string }) {
   const [complaintDetails, setComplaintDetails] = useState("");
   const [complaintStatus, setComplaintStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const favorites = useFavorites();
 
   const closeSheet = () => {
     setClosingSheet(true);
@@ -81,7 +91,11 @@ export function AccountPage({ path }: { path: string }) {
   if (path !== "/account" && !section) return <section className="account-page"><h1>Sidan finns inte</h1><a href="/account">Till Mitt konto</a></section>;
 
   const activeOrder = orders.find(order => ["new", "preparing", "ready", "dispatched"].includes(order.status));
-  const previousOrders = orders.filter(order => ["completed", "delivered", "cancelled"].includes(order.status));
+  const allOrders = [
+    ...orders.map(order => ({ ...order, test: false as const, key: order.id })),
+    ...testOrders.map(order => ({ ...order, test: true as const, key: order.reference })),
+  ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const favoriteProducts = demoProducts.filter(product => favorites.ids.includes(product.key));
 
   return <section className="account-page">
     {section ? <a className="account-back" href="/account"><ArrowLeft size={18} aria-hidden="true" /> Tillbaka</a> : null}
@@ -93,8 +107,7 @@ export function AccountPage({ path }: { path: string }) {
         <ChevronRight size={19} aria-hidden="true" />
       </a>
       <AccountGroup title="Mina beställningar" rows={[
-        { href: "/account/active-order", label: "Aktiv beställning", icon: Package },
-        { href: "/account/orders", label: "Beställningshistorik", icon: ClipboardList },
+        { href: "/account/orders", label: "Mina beställningar", icon: ClipboardList },
         { href: "/account/favorites", label: "Favoriter", icon: Heart },
       ]} />
       <AccountGroup title="Inställningar" rows={[
@@ -142,15 +155,18 @@ export function AccountPage({ path }: { path: string }) {
       <button type="submit" disabled={submitting}>{submitting ? "Sparar…" : "Spara ändringar"}</button>
       {profileStatus ? <p className="account-save-status" role="status">{profileStatus}</p> : null}
     </form></> : null}
-    {section?.path === "/account/orders" && !loading && !error && testOrders.length > 0 ? <ul className="account-order-list">
-      {testOrders.map(order => <li key={order.reference}><a href={`/demo/order/${encodeURIComponent(order.reference)}`}>{displayOrderNumber(order.order_number, order.reference)} · Testläge</a><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span></li>)}
-    </ul> : null}
-    {section?.path === "/account/orders" && !loading && !error ? previousOrders.length ? <ul className="account-order-list">
-      {previousOrders.map(order => <li key={order.id}><span>#{order.order_number}</span><span>{new Date(order.created_at).toLocaleDateString("sv-SE")}</span><button type="button" disabled title="Tillgängligt när beställningsfunktionen är klar">Beställ igen</button></li>)}
-    </ul> : testOrders.length ? null : <p>Du har inga tidigare beställningar.</p> : null}
+    {section?.path === "/account/orders" && !loading && !error ? allOrders.length ? <ul className="account-order-list">
+      {allOrders.map(order => <li key={order.key} className="account-order-item">
+        <div className="account-order-heading"><strong>{displayOrderNumber(order.order_number, order.test ? order.reference : order.id)}</strong>{order.test && <small className="account-test-label">Testläge</small>}</div>
+        <div className="account-order-meta"><span>{orderDate(order.created_at)}</span><span>{fulfilmentLabels[order.fulfilment] ?? "Okänd ordertyp"}</span><span>{statusLabels[order.status] ?? order.status}</span><strong>{orderAmount(order.total_ore)}</strong></div>
+        {order.test && <a className="account-order-details" href={`/demo/order/${encodeURIComponent(order.reference)}`}>Visa beställning <ChevronRight size={17} aria-hidden="true" /></a>}
+      </li>)}
+    </ul> : <p>Du har inga tidigare beställningar.</p> : null}
     {section?.path === "/account/active-order" && !loading && !error ? <p>{activeOrder ? `Beställning #${activeOrder.order_number}` : testOrders.some(order => order.status !== "delivered") ? <a href={`/demo/order/${encodeURIComponent(testOrders.find(order => order.status !== "delivered")!.reference)}`}>Följ din testbeställning</a> : "Du har ingen aktiv beställning."}</p> : null}
     {section?.path === "/account/addresses" && !loading ? <p>Du har inga sparade adresser.</p> : null}
-    {section?.path === "/account/favorites" && !loading ? <p>Du har inga favoriter än.</p> : null}
+    {section?.path === "/account/favorites" && !loading && favorites.ready ? favoriteProducts.length ? <ul className="account-favorites-list">
+      {favoriteProducts.map(product => <li key={product.key}><a href={productHref(product.key)}><ProductImage src={product.imageUrl} alt="" /><span><strong>{product.name}</strong><small>{formatDemoPrice(product.priceOre)}</small></span><ChevronRight size={18} aria-hidden="true" /></a></li>)}
+    </ul> : <div className="account-favorites-empty"><Heart size={64} strokeWidth={1.5} aria-hidden="true" /><p>Du har inga favoriter än.</p><a href="/menu">Till menyn</a></div> : null}
     {section?.path === "/account/notifications" ? <p>Aviseringsinställningar är inte tillgängliga ännu.</p> : null}
     {section?.path === "/account/security" ? <p>Kontakta oss om du behöver hjälp med säkerhet eller integritet för ditt konto.</p> : null}
     <dialog className={`account-sheet${sheet === "logout" ? " account-confirm" : ""}${closingSheet ? " is-closing" : ""}`} ref={sheetRef} onClose={() => { setSheet(null); setClosingSheet(false); }} onCancel={event => { event.preventDefault(); closeSheet(); }} onClick={event => { if (event.target === sheetRef.current) closeSheet(); }}>

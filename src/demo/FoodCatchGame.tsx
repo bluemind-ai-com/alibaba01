@@ -13,7 +13,7 @@ const spriteRows = [[0, 260], [260, 283], [543, 273], [816, 142], [958, 236], [1
 const spriteColumns = [[60, 370], [480, 225], [775, 270]];
 const ROUND_SECONDS = 45;
 
-export function FoodCatchGame() {
+export function FoodCatchGame({ onFinished }: { onFinished?: () => void } = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const atlasRef = useRef<HTMLImageElement | null>(null);
@@ -41,6 +41,11 @@ export function FoodCatchGame() {
   const [ready, setReady] = useState(false);
 
   const setGamePhase = useCallback((next: Phase) => { phaseRef.current = next; setPhase(next); }, []);
+  useEffect(() => {
+    if (phase !== 'finished' || !onFinished) return;
+    const timer = window.setTimeout(onFinished, 3500);
+    return () => window.clearTimeout(timer);
+  }, [phase, onFinished]);
   const playCut = () => {
     if (!soundRef.current) return;
     try {

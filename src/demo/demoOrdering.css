@@ -17,7 +17,9 @@
 .demo-notice svg { flex-shrink: 0; margin-top: 3px; }
 .demo-product-page { display: grid; gap: 24px; }
 .demo-product-content h1 { font-size: 24px; hyphens: auto; }
-.demo-large-image { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; max-height: 360px; background: #eae0d4; border-radius: 8px; overflow: hidden; touch-action: pan-y; }
+.demo-large-image { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; max-height: 360px; background: #eae0d4; border-radius: 8px; overflow: hidden; touch-action: pan-y; }
+.demo-favorite-button { position: absolute; z-index: 2; top: 12px; right: 12px; display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #4a2818; cursor: pointer; }
+.demo-favorite-button:focus-visible { outline: 2px solid #4a2818; outline-offset: 3px; }
 .demo-large-image img { width: 100%; height: 100%; max-height: 360px; object-fit: contain; animation: demo-enter 180ms ease-out; }
 .demo-large-image > span { font-size: 100px; line-height: 1; }
 .demo-thumbnails { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; padding: 4px; }

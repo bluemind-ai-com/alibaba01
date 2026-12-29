@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Info, ShoppingBag } from "lucide-react";
+import { Check, Heart, Info, ShoppingBag } from "lucide-react";
 import { useDemoCart } from "./DemoCartContext";
 import { formatDemoPrice, getDemoProduct, type DemoProduct } from "./menuData";
 import { unitPrice, validateSelections, type Selections } from "./orderModel";
@@ -10,6 +10,7 @@ import { DEFAULT_PRODUCT_IMAGE, ProductImage } from "../components/ProductImage"
 import { IngredientExclusions } from "./IngredientExclusions";
 import { useAddToBagFeedback } from "../components/BagAnimation";
 import { useNavigationDraft } from "../hooks/useNavigationDraft";
+import { useFavorites } from "../favorites";
 
 function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProduct; onAdded?: (name: string) => void; footerTarget?: HTMLElement | null }) {
   const cart = useDemoCart()!;
@@ -18,6 +19,7 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
   const [imageIndex, setImageIndex] = useState(0);
   const [message, setMessage] = useState("");
   const feedback = useAddToBagFeedback();
+  const favorites = useFavorites();
   const addButton = useRef<HTMLButtonElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const photos = [...new Set([product.imageUrl, ...product.images].filter((image): image is string => Boolean(image)))];
@@ -36,7 +38,7 @@ function ProductDetails({ product, onAdded, footerTarget }: { product: DemoProdu
         if (!start || images.length < 2) return;
         const dx = touch.clientX - start.x;
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(touch.clientY - start.y)) setImageIndex(index => (index + (dx < 0 ? 1 : -1) + images.length) % images.length);
-      }}><ProductImage key={images[imageIndex] ?? product.key} src={images[imageIndex]} alt={product.name} /></div>
+      }}><ProductImage key={images[imageIndex] ?? product.key} src={images[imageIndex]} alt={product.name} /><button className="demo-favorite-button" type="button" aria-label={favorites.ids.includes(product.key) ? "Ta bort från favoriter" : "Lägg till i favoriter"} aria-pressed={favorites.ids.includes(product.key)} disabled={!favorites.ready} onClick={() => favorites.toggle(product.key)}><Heart size={25} fill={favorites.ids.includes(product.key) ? "currentColor" : "none"} aria-hidden="true" /></button></div>
       {images.length > 1 ? <div className="demo-thumbnails" aria-label="Produktbilder">{images.map((image, index) => <button type="button" key={image} aria-label={`Visa bild ${index + 1}`} aria-pressed={index === imageIndex} onClick={() => setImageIndex(index)}><ProductImage src={image} /></button>)}</div> : null}
     </div>
     <div className="demo-product-content">

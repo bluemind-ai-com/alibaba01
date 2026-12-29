@@ -44,6 +44,21 @@
 .account-order-list { padding: 0; list-style: none; }
 .account-order-list li { display: flex; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid #d8cbbd; }
 .account-order-list li button { margin-left: auto; }
+.account-order-list .account-order-item { display: grid; gap: 8px; }
+.account-order-heading { display: flex; align-items: center; gap: 9px; font-size: 19px; }
+.account-test-label { padding: 2px 6px; border: 1px solid #d8cbbd; border-radius: 4px; color: #79513b; font-size: 11px; font-weight: 600; }
+.account-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; color: #625448; font-size: 14px; }
+.account-order-meta strong { margin-left: auto; color: #29180f; }
+.account-order-details { display: inline-flex; align-items: center; gap: 3px; width: max-content; min-height: 36px; color: #4a2818; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.account-favorites-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.account-favorites-list li { border-bottom: 1px solid #d8cbbd; }
+.account-favorites-list a { display: flex; align-items: center; gap: 14px; min-height: 94px; color: #29180f; text-decoration: none; }
+.account-favorites-list img { flex: 0 0 72px; width: 72px; height: 72px; border-radius: 6px; object-fit: cover; }
+.account-favorites-list a > span { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.account-favorites-list small { color: #79513b; font-size: 14px; }
+.account-favorites-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; min-height: min(60dvh, 500px); text-align: center; }
+.account-favorites-empty p { margin: 0; }
+.account-favorites-empty a { display: inline-flex; align-items: center; min-height: 44px; color: #4a2818; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 520px) { .app-shell:has(.account-page) .account-page { width: calc(100% - 32px); } }
 .account-edit-form, .account-sheet form { display: grid; gap: 18px; }
 .account-edit-form label, .account-sheet label { display: grid; gap: 7px; color: #4a2818; font-size: 14px; font-weight: 600; }

@@ -1,5 +1,6 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { ProductImage } from "../components/ProductImage";
+import { TakeawayBagIcon } from "../components/TakeawayBagIcon";
 import { useDemoCart } from "../demo/DemoCartContext";
 import { useDemoFlow } from "../demo/DemoFlowContext";
 
@@ -7,12 +8,14 @@ export function CustomerCartPage() {
   const cart = useDemoCart();
   const flow = useDemoFlow();
   const items = cart?.items ?? [];
+  const empty = Boolean(cart?.ready && !cart.syncError && items.length === 0);
 
-  return <section className="customer-tab-page customer-cart-page">
-    <h1>Varukorg</h1>
+  return <section className={`customer-tab-page customer-cart-page${empty ? " customer-cart-page-empty" : ""}`}>
+    {!empty && <h1>Varukorg</h1>}
     {!cart?.ready && !cart?.syncError ? <div className="customer-cart-loading" role="status" aria-label="Hämtar din varukorg"><span /><span /></div> : null}
     {cart?.syncError ? <div role="alert"><p>Varukorgen kunde inte uppdateras. Kontrollera anslutningen och försök igen.</p><button className="account-primary" type="button" onClick={cart.refresh}>Försök igen</button></div> : null}
-    {cart?.ready && !cart.syncError && items.length === 0 ? <div className="customer-tab-empty">
+    {empty ? <div className="customer-cart-empty">
+      <TakeawayBagIcon size={88} />
       <p>Din varukorg är tom.</p>
       <a href="/menu">Till menyn</a>
     </div> : cart?.ready && (!cart.syncError || items.length > 0) ? <>
